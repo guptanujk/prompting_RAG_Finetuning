@@ -9,8 +9,8 @@ from jsonschema import validate, ValidationError
 URL = "http://localhost:11434/api/generate"
 
 # 2. Experiment configuration
-MODEL = "llama3.2:3b"
-TEMPERATURE = 1
+MODEL = "llama3.2:b"
+TEMPERATURE = 0
 TOTAL_RUNS = 5
 
 # 3. Synthetic Kubernetes alert
