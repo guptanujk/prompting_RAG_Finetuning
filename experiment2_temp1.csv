@@ -1,0 +1,109 @@
+run,model,temperature,input_tokens,output_tokens,ollama_duration_seconds,client_latency_seconds,validation,response
+1,llama3.2:1b,1,282,121,9.6117984,11.675,PASSED,"{
+  ""severity"": ""critical"",
+  ""observed_facts"": [
+    ""Cluster is 'production-gke'"",
+    ""Pod is 'payment-api-7d8f9c'"",
+    ""Container is 'payment-api'""
+  ],
+  ""possible_causes"": [
+    ""Infinite recursion in container 'payment-api'"",
+    ""Resource exhaustion due to high CPU and memory usage in container 'payment-api'""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the resource utilization and consider adjusting container limits and resources""
+  ]
+}"
+2,llama3.2:1b,1,282,256,11.055677,13.103,PASSED,"{
+  ""severity"": ""critical"",
+  ""observed_facts"": [
+    ""Pod is running in the `payments` namespace, and it is in a crash loop."",
+    ""The pod has 12 restarts, and the last termination reason is `OOMKilled`."",
+    ""The pod's CPU usage is 78%, and its memory usage is 96% compared to the allocated 512Mi."",
+    ""The pod's memory limit is not being respected, as it exceeds 512Mi."",
+    ""The CPU usage is high, which may indicate that the pod is spending too much time on CPU-bound tasks.""
+  ],
+  ""possible_causes"": [
+    ""Inadequate scaling or resource allocation for the pod."",
+    ""Insufficient network resources or bandwidth."",
+    ""Overcommitting the pod's resources to a single node."",
+    ""Poorly configured pod networking or storage."",
+    ""Inefficient use of resources within the pod.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Scale back resource allocation for the pod."",
+    ""Optimize pod resource usage and network configurations."",
+    ""Review pod networking and storage configurations."",
+    ""Monitor pod CPU and memory usage for better resource allocation.""
+  ]
+}"
+3,llama3.2:1b,1,282,197,9.6511949,11.686,PASSED,"{
+  ""severity"": ""critical"",
+  ""observed_facts"": [
+    ""Pod 'payment-api-7d8f9c' in namespace 'payments' crashed in Kubernetes 'production-gke' after 12 restarts."",
+    ""Last termination reason: OOMKilled"",
+    ""Cpu usage: 78%"",
+    ""Memory usage: 96%""
+  ],
+  ""possible_causes"": [
+    ""Insufficient resources (CPU, memory) in the pod"",
+    ""Overcommitting to CPU or memory resources"",
+    ""Poorly optimized pods"",
+    ""Resource leakage"",
+    ""Overlapping containers with high resource requirements""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Increase CPU and memory resources for the pod"",
+    ""Optimize the pod's resource usage"",
+    ""Monitor the pod's performance for more information"",
+    ""Review the pod's configuration and resources""
+  ]
+}"
+4,llama3.2:1b,1,282,279,12.2774315,14.319,PASSED,"{
+  ""severity"": ""critical"",
+  ""observed_facts"": [
+    ""Cluster name is production-gke and the alert name is KubernetesPodCrashLoop"",
+    ""Pod name is payment-api-7d8f9c"",
+    ""Container name is payment-api"",
+    ""Pod status is CrashLoopBackOff"",
+    ""Restart count is 12"",
+    ""Last termination reason isOOMKilled""
+  ],
+  ""possible_causes"": [
+    ""Insufficient resources: Pod has 96% memory usage and 78% CPU usage"",
+    ""Resource competition: Pod has a high CPU usage (78%) and memory usage (96%) which may be competing for resources with other pods"",
+    ""Resource exhaustion: Pod has a high CPU usage (78%) and memory usage (96%) which may be leading to resource exhaustion"",
+    ""Disk space issue: Pod has 96% memory usage and 78% CPU usage which may be due to disk space issues""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Reduce resource allocation: Reduce the number of pods or decrease resource requests for affected pods"",
+    ""Optimize resource usage: Increase disk space or optimize resource allocation for affected pods"",
+    ""Monitor resource usage: Monitor CPU and memory usage of affected pods to detect resource-intensive issues""
+  ]
+}"
+5,llama3.2:1b,1,282,283,12.3227581,14.373,PASSED,"{
+  ""severity"": ""critical"",
+  ""observed_facts"": [
+    ""Pod \""payment-api-7d8f9c\"" is running in the \""payments\"" namespace and in the \""production-gke\"" cluster."",
+    ""The \""payment-api-7d8f9c\"" pod is showing a \""CrashLoopBackOff\"" status, which means it crashed and was manually restarted."",
+    ""The pod's CPU usage is 78% and memory usage is 96%."",
+    ""The pod's memory limit is 512Mi."",
+    ""The last termination reason was \""OOMKilled\""."",
+    ""The pod's last restart count was 12.""
+  ],
+  ""possible_causes"": [
+    ""Infinite retries on network errors in the \""payment-api-7d8f9c\"" pod"",
+    ""Insufficient CPU resources in the \""payment-api-7d8f9c\"" pod"",
+    ""Insufficient memory resources in the \""payment-api-7d8f9c\"" pod""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check and fix the pod's network configuration to prevent infinite retries"",
+    ""Optimize the pod's CPU and memory resources to prevent excessive usage"",
+    ""Monitor the pod's CPU and memory usage to ensure it is within safe limits""
+  ]
+}"

@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Prompting vs. RAG vs. Fine-Tuning — AI Learning Path for SRE</title>
+  <meta name="claude:search" content="An interactive 12-slide deck comparing prompting, RAG and fine-tuning for SRE teams. It includes a prompt anatomy diagram, a 2-lane RAG pipeline, a recommendation picker and a Lab 1 results dashboard of 20 local Ollama runs. Also known as a slide presentation or learning path." />
+  <style>
+    /* =====================================================================
+       OBSIDIAN NAVY DARK MODE — DESIGN TOKENS
+       ===================================================================== */
+    :root {
+      --bg: #080C15;
+      --bar: rgba(11, 17, 32, 0.96);
+      --surface: #0F1624;
+      --elev: #151E30;
+      --code-bg: #0B111E;
+      --border: #24324B;
+      --border-hi: #34496D;
+
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --subtle: #64748B;
+
+      --blue: #60A5FA;
+      --blue-bg: rgba(96, 165, 250, 0.12);
+      --blue-bd: rgba(96, 165, 250, 0.36);
+
+      --teal: #2DD4BF;
+      --teal-bg: rgba(45, 212, 191, 0.12);
+      --teal-bd: rgba(45, 212, 191, 0.36);
+
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.12);
+      --amber-bd: rgba(251, 191, 36, 0.36);
+
+      --emerald: #34D399;
+      --emerald-bg: rgba(52, 211, 153, 0.12);
+      --emerald-bd: rgba(52, 211, 153, 0.36);
+
+      --coral: #F87171;
+      --coral-bg: rgba(248, 113, 113, 0.13);
+      --coral-bd: rgba(248, 113, 113, 0.38);
+
+      --violet: #A78BFA;
+      --violet-bg: rgba(167, 139, 250, 0.12);
+      --violet-bd: rgba(167, 139, 250, 0.36);
+
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+      --r-lg: 16px;
+      --r-md: 12px;
+      --r-sm: 8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(96, 165, 250, 0.06), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(45, 212, 191, 0.05), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.04), transparent 44%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 54px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 20px;
+      background: var(--bar);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      z-index: 9998;
+      gap: 12px;
+    }
+    .top-left { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+    .top-center { display: flex; align-items: center; justify-content: center; }
+    .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+    }
+
+    .progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: transparent;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 8.33%;
+      background: linear-gradient(90deg, var(--blue), var(--teal), var(--amber));
+      transition: width 0.22s ease;
+    }
+
+    /* Native Dark Selects */
+    select.ui-select {
+      appearance: none;
+      background-color: var(--surface);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      color: var(--text);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 6px 30px 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select.ui-select:focus { outline: none; border-color: var(--blue); }
+    select.ui-select option { background: var(--surface); color: var(--text); }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-hi);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--elev); border-color: var(--blue); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn.active { background: var(--elev); border-color: var(--blue); color: var(--blue); }
+    .btn.teal.active, .btn.teal:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); background: var(--teal-bg); }
+    .btn.amber.active, .btn.amber:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+    .btn.emerald { border-color: var(--emerald-bd); color: var(--emerald); background: var(--emerald-bg); }
+    .btn.emerald:hover:not(:disabled) { background: rgba(52, 211, 153, 0.2); border-color: var(--emerald); }
+
+    /* FIXED BOTTOM NAVIGATION BAR (ALWAYS VISIBLE) */
+    .bottombar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      padding: 0 20px;
+      background: var(--bar);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-hi);
+      z-index: 9999;
+      gap: 14px;
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .dots-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dot {
+      appearance: none;
+      border: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      opacity: 0.4;
+      cursor: pointer;
+      transition: transform 0.18s ease, width 0.18s ease, opacity 0.18s ease;
+      padding: 0;
+    }
+    .dot:hover { opacity: 0.85; transform: scale(1.15); }
+    .dot.active { width: 26px; opacity: 1; }
+    .dot.s-cover { background: #94A3B8; }
+    .dot.s-blue { background: var(--blue); }
+    .dot.s-teal { background: var(--teal); }
+    .dot.s-amber { background: var(--amber); }
+    .dot.s-grad { background: linear-gradient(90deg, var(--blue), var(--teal), var(--amber)); }
+    .dot.s-emerald { background: var(--emerald); }
+
+    .bar-counter {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 8px;
+      white-space: nowrap;
+    }
+
+    /* VIEWPORT */
+    .viewport {
+      flex: 1 1 auto;
+      padding: 78px 32px 24px;
+      width: 100%;
+    }
+    .stage {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    .slide {
+      display: none;
+      padding-bottom: 84px;
+    }
+    .slide.active {
+      display: block;
+      animation: fadeUp 0.22s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* TYPOGRAPHY */
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tag-blue { color: var(--blue); background: var(--blue-bg); border: 1px solid var(--blue-bd); }
+    .tag-teal { color: var(--teal); background: var(--teal-bg); border: 1px solid var(--teal-bd); }
+    .tag-amber { color: var(--amber); background: var(--amber-bg); border: 1px solid var(--amber-bd); }
+    .tag-emerald { color: var(--emerald); background: var(--emerald-bg); border: 1px solid var(--emerald-bd); }
+    .tag-grad {
+      color: var(--text);
+      background: linear-gradient(90deg, var(--blue-bg), var(--teal-bg), var(--amber-bg));
+      border: 1px solid var(--border-hi);
+    }
+
+    h2.title {
+      font-size: clamp(26px, 2.8vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    p.lead {
+      font-size: 16.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      max-width: 880px;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--elev);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    /* SURFACES & GRIDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 20px 22px;
+    }
+    .card-elev {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* SEGMENTED TOGGLE */
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 999px;
+      gap: 3px;
+      flex-wrap: wrap;
+    }
+    .seg button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: var(--elev); color: var(--text); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--elev);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .pill-blue { color: var(--blue); background: var(--blue-bg); border-color: var(--blue-bd); }
+    .pill-teal { color: var(--teal); background: var(--teal-bg); border-color: var(--teal-bd); }
+    .pill-amber { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-bd); }
+    .pill-emerald { color: var(--emerald); background: var(--emerald-bg); border-color: var(--emerald-bd); }
+    .pill-coral { color: var(--coral); background: var(--coral-bg); border-color: var(--coral-bd); }
+
+    .quote-text {
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.55;
+      margin: 10px 0 12px;
+    }
+    .muted-block { font-size: 14.5px; color: var(--muted); line-height: 1.55; }
+    .takeaway {
+      margin-top: 16px;
+      font-size: 15px;
+      color: var(--muted);
+      padding-left: 14px;
+      border-left: 3px solid var(--blue);
+    }
+
+    /* SLIDE 1: COVER */
+    .cover {
+      text-align: center;
+      padding: 76px 24px 48px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .cover h1 {
+      font-size: clamp(42px, 5vw, 58px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin: 22px 0 18px;
+    }
+    .cover-sub { font-size: clamp(18px, 2vw, 22px); color: var(--muted); margin-bottom: 26px; }
+    .cover-presenter { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 40px; }
+    .cover-parts {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* SLIDE 3: PROMPT ANATOMY */
+    .anatomy-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 114px minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .arrow-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+      overflow: visible;
+    }
+    .anatomy-col { display: flex; flex-direction: column; gap: 11px; position: relative; z-index: 2; }
+    .p-part {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c);
+      border-radius: var(--r-md);
+      padding: 12px 15px;
+      cursor: pointer;
+      transition: opacity 0.16s ease, border-color 0.16s ease;
+    }
+    .p-part-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--c);
+      margin-bottom: 3px;
+    }
+    .p-part p { font-size: 14.5px; color: var(--text); }
+    .p-part small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .slack-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 11px;
+    }
+    .slack-head { font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .slack-line {
+      padding: 11px 14px;
+      border-radius: var(--r-sm);
+      background: var(--elev);
+      border-left: 3px solid var(--c);
+      font-size: 15px;
+      color: var(--text);
+      cursor: pointer;
+      transition: opacity 0.16s ease, background 0.16s ease;
+    }
+    .p-part.dim, .slack-line.dim { opacity: 0.25; }
+    .p-part.hi, .slack-line.hi { border-color: var(--c); }
+
+    /* CLEAN TABLES */
+    .tbl-wrap {
+      overflow-x: auto;
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    table.clean {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      min-width: 560px;
+    }
+    table.clean th, table.clean td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.clean tr:last-child td { border-bottom: none; }
+    table.clean th {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--elev);
+    }
+    table.clean td:first-child { font-weight: 700; color: var(--text); }
+
+    /* SLIDE 5: RAG SVG */
+    .rag-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-lg);
+      padding: 12px;
+      overflow-x: auto;
+    }
+    .rag-node { cursor: pointer; transition: opacity 0.18s ease; }
+    .rag-node.dim { opacity: 0.22; }
+    .rag-edge { transition: opacity 0.18s ease; }
+    .rag-edge.dim { opacity: 0.14; }
+
+    /* SLIDE 10: RECOMMENDER */
+    .q-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 13px;
+      background: var(--elev);
+      border-radius: var(--r-sm);
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    /* SLIDE 11: TEMP BARS */
+    .bar-row {
+      display: grid;
+      grid-template-columns: 98px 1fr 48px;
+      gap: 12px;
+      align-items: center;
+      font-size: 14px;
+    }
+    .bar-track { height: 16px; background: var(--code-bg); border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width 0.24s ease; }
+    .bar-row.picked .bar-fill { box-shadow: 0 0 12px rgba(52, 211, 153, 0.55); }
+
+    /* SLIDE 12: LAB 1 */
+    .json-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .json-grid.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    pre.json-view {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 13px 15px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .jk { color: #93C5FD; }
+    .jcrit { color: #FCA5A5; font-weight: 700; }
+    .junkn { color: #6EE7B7; font-weight: 700; }
+    .jempty { background: #FCD34D; color: #080C15; border-radius: 3px; padding: 0 3px; font-weight: 700; }
+
+    .kpi-tile {
+      background: var(--elev);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 11px 14px;
+    }
+    .kpi-val { font-size: 19px; font-weight: 800; line-height: 1.15; }
+    .kpi-lbl { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .mx-grid {
+      display: grid;
+      grid-template-columns: 140px repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+    .mx-head {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .mx-row-lbl { font-size: 13px; font-weight: 700; color: var(--text); }
+    .mx-row-sub { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .mx-cell {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--r-sm);
+      padding: 9px 7px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--text);
+      font-family: inherit;
+      position: relative;
+      transition: border-color 0.14s ease, transform 0.12s ease;
+    }
+    .mx-cell:hover { border-color: var(--blue); transform: translateY(-1px); }
+    .mx-sev { font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; }
+    .mx-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .mx-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    /* TOOLTIP */
+    .tooltip {
+      position: fixed;
+      z-index: 10000;
+      pointer-events: none;
+      opacity: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border-hi);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      color: var(--text);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+      transition: opacity 0.1s ease;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .grid-2, .grid-4, .grid-3, .json-grid.split { grid-template-columns: 1fr; }
+      .anatomy-stage { grid-template-columns: 1fr; gap: 14px; }
+      .arrow-layer, .anatomy-gap { display: none; }
+      .mx-grid { grid-template-columns: 120px repeat(5, minmax(0, 1fr)); overflow-x: auto; }
+    }
+    @media (max-width: 720px) {
+      .topbar { grid-template-columns: auto 1fr; }
+      .top-center { justify-content: flex-end; }
+      .top-right { display: none; }
+      .viewport { padding: 70px 14px 20px; }
+    }
+
+    /* REFINEMENTS */
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .topbar { height: calc(54px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+    .bottombar { height: calc(58px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .viewport { padding-top: calc(78px + env(safe-area-inset-top, 0px)); }
+    @media (max-width: 720px) {
+      .viewport { padding-top: calc(70px + env(safe-area-inset-top, 0px)); }
+      .dots-wrap .bar-counter { display: none; }
+      .dots-wrap { gap: 5px; }
+      .dot { width: 8px; height: 8px; }
+      .dot.active { width: 18px; }
+      .bottombar { gap: 8px; padding-left: 12px; padding-right: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide.active { animation: none; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="top-left">
+      <span class="brand-badge"><span class="brand-dot" aria-hidden="true"></span>AI Learning Path for SRE</span>
+    </div>
+    <div class="top-center">
+      <select class="ui-select" id="slideJump" aria-label="Jump to slide"></select>
+    </div>
+    <div class="top-right">
+      <span class="bar-counter" id="topCounter">1 / 12</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </header>
+
+  <!-- MAIN VIEWPORT -->
+  <main class="viewport" id="viewport">
+    <div class="stage">
+
+      <!-- =================================================================
+           SLIDE 1: COVER
+           ================================================================= -->
+      <section class="slide active" id="slide-0">
+        <div class="cover">
+          <span class="pill" style="font-size:13px; color:var(--text);">AI Learning Path for SRE</span>
+          <h1>Prompting vs. RAG vs. Fine-Tuning</h1>
+          <p class="cover-sub">Choosing the right approach — plus our Lab 1 results</p>
+          <p class="cover-presenter">Presented by Anuj Gupta</p>
+          <div class="cover-parts">
+            <span style="color:var(--blue);">Part 1: Prompting →</span>
+            <span style="color:var(--teal);">RAG →</span>
+            <span style="color:var(--amber);">Fine-Tuning</span>
+            <span style="color:var(--subtle);">·</span>
+            <span style="color:var(--emerald);">Part 2: Lab 1 Results</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 2: WHAT IS PROMPTING? (HUMAN-FIRST)
+           ================================================================= -->
+      <section class="slide" id="slide-1">
+        <span class="tag tag-blue">Prompting · 1 of 2</span>
+        <h2 class="title">What Is Prompting?</h2>
+        <p class="lead">The plain-English instructions, background details, rules, and format a human types into a chat box — without changing the model itself or connecting any external database.</p>
+
+        <div class="row-between">
+          <span class="pill pill-blue">Human-first · Same AI model, better input</span>
+          <div class="seg" role="tablist">
+            <button class="active" data-s2="both" type="button">Side-by-Side</button>
+            <button data-s2="vague" type="button">Vague Only</button>
+            <button data-s2="clear" type="button">Clear Only</button>
+          </div>
+        </div>
+
+        <div class="grid-2" id="s2Grid">
+          <div class="card" id="s2Vague">
+            <span class="pill pill-coral">Vague Human Prompt</span>
+            <p class="quote-text">"Why is my pod failing?"</p>
+            <div class="card-elev muted-block">
+              <strong style="display:block; font-size:12px; color:var(--subtle); text-transform:uppercase; margin-bottom:6px;">Generic Output</strong>
+              "Pods can fail for many reasons, such as image pull errors, failing health checks, resource limits, or misconfiguration. Check the pod logs, run kubectl describe pod, and review recent changes."
+            </div>
+            <p style="font-size:13px; color:var(--coral); margin-top:10px;">✗ A generic checklist: no diagnosis, because the model was given no evidence.</p>
+          </div>
+
+          <div class="card" id="s2Clear" style="border-color:var(--blue-bd);">
+            <span class="pill pill-blue">Clear Human Prompt</span>
+            <p class="quote-text">"You're an SRE assistant. Pod payment-api-7d8f9c (payments, production-gke) is in CrashLoopBackOff with 12 restarts, last termination OOMKilled, memory at 96% of its 512Mi limit. Give the likely cause and 3 next steps, most urgent first. If something is missing, say so instead of guessing."</p>
+            <div class="card-elev" style="font-size:15px; color:var(--text); line-height:1.65;">
+              <strong style="display:block; font-size:12px; color:var(--blue); text-transform:uppercase; margin-bottom:6px;">Grounded, Specific Output</strong>
+              • Likely cause: the container hits its 512Mi memory limit and is OOMKilled.<br />
+              • Check first: the memory trend (leak or spike) and the last deploy.<br />
+              • Unknown: severity and heap data, not in the alert.
+            </div>
+            <p style="font-size:13px; color:var(--emerald); margin-top:10px;">✓ Uses the facts given, ranks next steps, and admits what is missing.</p>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <div class="row-between" style="margin-bottom:10px;">
+            <strong style="font-size:16px;">Improve it step by step</strong>
+            <div class="seg" id="s2Steps" role="tablist"></div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <span class="pill pill-blue">Your prompt <span id="s2StepNo" style="opacity:.7;"></span></span>
+              <p class="quote-text" id="s2StepPrompt"></p>
+            </div>
+            <div class="card-elev">
+              <span class="pill pill-teal" style="margin-bottom:8px;">Model output</span>
+              <p id="s2StepOut" style="font-size:15px; color:var(--text); line-height:1.65;"></p>
+            </div>
+          </div>
+          <p class="muted-block" id="s2StepNote" style="margin-top:12px;"></p>
+        </div>
+
+        <p class="takeaway">Same AI model, zero extra tools, zero training. Better input almost always produces a better answer — and prompting is a loop: read the output, change one thing, run it again.</p>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 3: PROMPT ANATOMY DIAGRAM (INTERACTIVE)
+           ================================================================= -->
+      <section class="slide" id="slide-2">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div>
+            <span class="tag tag-blue">Prompting · 2 of 2</span>
+            <h2 class="title">Prompt Anatomy Diagram</h2>
+          </div>
+          <button class="btn" id="fewShotBtn" type="button">+ Style Example (Few-Shot)</button>
+        </div>
+        <p class="lead">Hover or click any block on the left to highlight its curved SVG arrow and the exact line it shapes in the Slack reply.</p>
+
+        <div class="anatomy-stage" id="anatomyStage">
+          <svg class="arrow-layer" id="anatomySvg" aria-hidden="true"></svg>
+
+          <div class="anatomy-col">
+            <div class="p-part" data-part="role" style="--c:#60A5FA;">
+              <div class="p-part-lbl">1 · Role &amp; Audience</div>
+              <p>"You're helping me message my team on Slack"</p>
+              <small>Sets the voice and who will read the message</small>
+            </div>
+            <div class="p-part" data-part="context" style="--c:#2DD4BF;">
+              <div class="p-part-lbl">2 · Context &amp; Facts</div>
+              <p>"Release paused (DB test failed); rollback check running; next update in 30m"</p>
+              <small>Prevents the model from inventing details</small>
+            </div>
+            <div class="p-part" data-part="rules" style="--c:#FBBF24;">
+              <div class="p-part-lbl">3 · Rules &amp; Tone</div>
+              <p>"Calm, direct, skip the corporate fluff"</p>
+              <small>Removes generic filler and keeps it human</small>
+            </div>
+            <div class="p-part" data-part="format" style="--c:#A78BFA;">
+              <div class="p-part-lbl">4 · Output Format</div>
+              <p>"Short 3-bullet update"</p>
+              <small>Locks the exact structure for easy scanning</small>
+            </div>
+            <div class="p-part hidden" id="fewShotCard" data-part="example" style="--c:#34D399;">
+              <div class="p-part-lbl">5 · Style Example (Few-Shot)</div>
+              <p>"API deploy paused — checking now, update in 20m."</p>
+              <small>Shows the exact rhythm and brevity you expect</small>
+            </div>
+          </div>
+
+          <div class="anatomy-gap" aria-hidden="true"></div>
+
+          <div class="slack-card">
+            <div class="slack-head">#eng-releases · Generated Slack Update</div>
+            <div class="slack-line" data-target="role" style="--c:#60A5FA;">
+              Quick release update for the team:
+            </div>
+            <div class="slack-line" data-target="context" style="--c:#2DD4BF;">
+              • Today's release is paused — a database test failed.
+            </div>
+            <div class="slack-line" data-target="rules" style="--c:#FBBF24;">
+              • The rollback check is running now.
+            </div>
+            <div class="slack-line" data-target="format" style="--c:#A78BFA;">
+              • Next update here in 30 minutes.
+            </div>
+          </div>
+        </div>
+        <p style="font-size:13px; color:var(--subtle); margin-top:14px;">Tip: Click an active block again to reset all arrows.</p>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 4: WHAT IS RAG? (ANALOGY & 4 BENEFITS)
+           ================================================================= -->
+      <section class="slide" id="slide-3">
+        <span class="tag tag-teal">RAG · 1 of 3</span>
+        <h2 class="title">What Is RAG?</h2>
+        <p class="lead">Retrieval-Augmented Generation connects your LLM to trusted external documents so it checks the right page before answering.</p>
+
+        <div class="grid-2" style="margin-bottom:18px;">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <strong style="font-size:17px;">Student 1 · Base LLM</strong>
+              <span class="pill">Closed-Book Exam</span>
+            </div>
+            <svg viewBox="0 0 460 236" width="100%" aria-label="Case 1: Student 1 learns from books, then answers exam questions from memory"><rect x="10" y="8" width="110" height="30" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="65.0" y="27.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Books</text><rect x="130" y="8" width="130" height="30" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="195.0" y="27.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Learn / Memorize</text><line x1="65" y1="38" x2="65" y2="70" stroke="#64748B" stroke-width="2"/><line x1="195" y1="38" x2="195" y2="70" stroke="#64748B" stroke-width="2"/><rect x="60" y="70" width="160" height="34" rx="9" fill="#151E30" stroke="#60A5FA" stroke-width="1.5"/><text x="140.0" y="91.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Student 1</text><rect x="60" y="134" width="160" height="34" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="140.0" y="155.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Exam</text><rect x="310" y="134" width="130" height="34" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="375.0" y="155.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Questions</text><line x1="310" y1="151" x2="232" y2="151" stroke="#64748B" stroke-width="2"/><polygon points="233,146 226,151 233,156" fill="#64748B"/><line x1="140" y1="168" x2="140" y2="190" stroke="#64748B" stroke-width="2"/><polygon points="135,189 140,196 145,189" fill="#64748B"/><rect x="60" y="196" width="160" height="30" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="140.0" y="215.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Answers</text><path d="M60 87 H30 V211 H60" fill="none" stroke="#64748B" stroke-width="2"/></svg>
+            <p class="muted-block" style="font-size:14px; margin-top:6px;">Studies general books once, then answers every question strictly from memory — blind to your internal runbooks.</p>
+          </div>
+
+          <div class="card" style="border-color:var(--teal-bd);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <strong style="font-size:17px; color:var(--teal);">Student 2 · RAG</strong>
+              <span class="pill pill-teal">Open-Book Exam</span>
+            </div>
+            <svg viewBox="0 0 460 262" width="100%" aria-label="Case 2: Student 2 sits an open-book exam with book access, fact checking and up-to-date information, giving better answers"><rect x="10" y="8" width="110" height="30" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="65.0" y="27.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Books</text><rect x="130" y="8" width="130" height="30" rx="9" fill="#151E30" stroke="#34496D" stroke-width="1.5"/><text x="195.0" y="27.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Learn / Memorize</text><line x1="65" y1="38" x2="65" y2="70" stroke="#64748B" stroke-width="2"/><line x1="195" y1="38" x2="195" y2="70" stroke="#64748B" stroke-width="2"/><rect x="60" y="70" width="160" height="34" rx="9" fill="#151E30" stroke="#2DD4BF" stroke-width="1.5"/><text x="140.0" y="91.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Student 2</text><rect x="40" y="164" width="130" height="34" rx="9" fill="rgba(45,212,191,0.14)" stroke="#2DD4BF" stroke-width="1.5"/><text x="105.0" y="185.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">Open Book Exam</text><path d="M170 181 C 200 181, 200 117, 236 117" fill="none" stroke="#2DD4BF" stroke-width="1.6"/><rect x="238" y="104" width="214" height="26" rx="9" fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" stroke-width="1.5"/><text x="345.0" y="121.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F1F5F9">Book Access</text><path d="M170 181 C 200 181, 200 149, 236 149" fill="none" stroke="#2DD4BF" stroke-width="1.6"/><rect x="238" y="136" width="214" height="26" rx="9" fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" stroke-width="1.5"/><text x="345.0" y="153.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F1F5F9">Verify Facts</text><path d="M170 181 C 200 181, 200 181, 236 181" fill="none" stroke="#2DD4BF" stroke-width="1.6"/><rect x="238" y="168" width="214" height="26" rx="9" fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" stroke-width="1.5"/><text x="345.0" y="185.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F1F5F9">Verifying Information in Realtime</text><path d="M170 181 C 200 181, 200 213, 236 213" fill="none" stroke="#2DD4BF" stroke-width="1.6"/><rect x="238" y="200" width="214" height="26" rx="9" fill="rgba(45,212,191,0.12)" stroke="#2DD4BF" stroke-width="1.5"/><text x="345.0" y="217.5" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F1F5F9">Up to Date Information</text><line x1="105" y1="198" x2="105" y2="212" stroke="#2DD4BF" stroke-width="2"/><polygon points="100,211 105,218 110,211" fill="#2DD4BF"/><rect x="40" y="218" width="130" height="30" rx="9" fill="rgba(52,211,153,0.14)" stroke="#34D399" stroke-width="1.5"/><text x="105.0" y="237.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="#34D399">Better Answers</text><path d="M60 87 H24 V233 H40" fill="none" stroke="#64748B" stroke-width="2"/></svg>
+            <p class="muted-block" style="font-size:14px; margin-top:6px;">Brings your latest notes into the exam hall, looks up the exact page first, and answers grounded in those facts.</p>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-elev">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" style="margin-bottom:8px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <h4 style="font-size:15px; margin-bottom:4px;">Reduce Hallucinations</h4>
+            <p style="font-size:13.5px; color:var(--muted);">Answers are grounded in retrieved source pages instead of guessing from memory.</p>
+          </div>
+          <div class="card-elev">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" style="margin-bottom:8px;"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <h4 style="font-size:15px; margin-bottom:4px;">Keep Knowledge Up-to-Date</h4>
+            <p style="font-size:13.5px; color:var(--muted);">Edit a runbook and re-index it anytime — no expensive retraining cycle needed.</p>
+          </div>
+          <div class="card-elev">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" style="margin-bottom:8px;"><circle cx="12" cy="12" r="9"/><path d="M14.5 9a2.5 2.5 0 0 0-5 0c0 2 5 2 5 4a2.5 2.5 0 0 1-5 0"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
+            <h4 style="font-size:15px; margin-bottom:4px;">Cost Effective</h4>
+            <p style="font-size:13.5px; color:var(--muted);">Far cheaper than repeatedly fine-tuning or training models on fresh company data.</p>
+          </div>
+          <div class="card-elev">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" style="margin-bottom:8px;"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <h4 style="font-size:15px; margin-bottom:4px;">Maintain Data Privacy</h4>
+            <p style="font-size:13.5px; color:var(--muted);">Private documents stay in your database outside shared model weights.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 5: HOW RAG WORKS (CORRECTED 2-LANE INTERACTIVE PIPELINE)
+           ================================================================= -->
+      <section class="slide" id="slide-4">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <span class="tag tag-teal">RAG · 2 of 3</span>
+            <h2 class="title">RAG Pipeline — 2-Lane Diagram</h2>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="ragPrev" type="button">◀ Prev</button>
+            <button class="btn" id="ragNext" type="button">Next ▶</button>
+            <button class="btn teal" id="ragPlay" type="button">Auto-Play Trace</button>
+            <button class="btn" id="ragAll" type="button">Show All</button>
+            <span class="pill pill-teal">Same MODEL A on both lanes</span>
+          </div>
+        </div>
+
+        <div class="rag-frame">
+          <svg id="ragSvg" viewBox="0 0 1160 400" width="100%" role="img" aria-label="Corrected two-lane RAG pipeline diagram">
+            <defs>
+              <marker id="arrT" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="#2DD4BF"/></marker>
+              <marker id="arrS" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="#94A3B8"/></marker>
+              <marker id="arrB" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="#60A5FA"/></marker>
+            </defs>
+
+            <!-- Lane 1 Container -->
+            <rect x="12" y="10" width="1136" height="156" rx="14" fill="#0B111E" stroke="#24324B"/>
+            <text x="28" y="34" font-size="12" font-weight="700" fill="#94A3B8" letter-spacing="0.06em">LANE 1 · INDEXING (PREPARE THE LIBRARY BEFORE QUESTIONS ARRIVE)</text>
+
+            <!-- Lane 2 Container -->
+            <rect x="12" y="184" width="1136" height="204" rx="14" fill="#0B111E" stroke="rgba(45,212,191,0.34)"/>
+            <text x="28" y="208" font-size="12" font-weight="700" fill="#2DD4BF" letter-spacing="0.06em">LANE 2 · QUERY TIME (ANSWERING DURING THE OPEN-BOOK EXAM)</text>
+
+            <!-- Top Lane Edges -->
+            <g class="rag-edge" data-steps="1,2"><line x1="170" y1="94" x2="198" y2="94" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrS)"/></g>
+            <g class="rag-edge" data-steps="2,3"><line x1="342" y1="94" x2="370" y2="94" stroke="#94A3B8" stroke-width="2" marker-end="url(#arrS)"/></g>
+            <g class="rag-edge" data-steps="3,4"><line x1="538" y1="94" x2="566" y2="94" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+            <g class="rag-edge" data-steps="4,5"><line x1="726" y1="94" x2="754" y2="94" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+            <g class="rag-edge" data-steps="5,6"><line x1="874" y1="94" x2="902" y2="94" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+
+            <!-- Bridge: Vector Store -> Semantic Search -->
+            <g class="rag-edge" data-steps="6,9">
+              <path d="M1020 148 L1020 175 L502 175 L502 224" fill="none" stroke="#2DD4BF" stroke-width="2.2" stroke-dasharray="5 4" marker-end="url(#arrT)"/>
+            </g>
+
+            <!-- Bottom Lane Edges -->
+            <g class="rag-edge" data-steps="7,8"><line x1="170" y1="268" x2="202" y2="268" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrB)"/></g>
+            <g class="rag-edge" data-steps="8,9"><line x1="378" y1="268" x2="410" y2="268" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+            <g class="rag-edge" data-steps="9,10"><line x1="590" y1="268" x2="622" y2="268" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+            <g class="rag-edge" data-steps="10,11"><line x1="802" y1="268" x2="834" y2="268" stroke="#2DD4BF" stroke-width="2" marker-end="url(#arrT)"/></g>
+            <g class="rag-edge" data-steps="11,12"><line x1="974" y1="268" x2="1006" y2="268" stroke="#60A5FA" stroke-width="2" marker-end="url(#arrB)"/></g>
+
+            <!-- DASHED BYPASS ARROW: Original User Query -> LLM -->
+            <g class="rag-edge" data-steps="7,11">
+              <path d="M98 308 C 98 372, 904 372, 904 316" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#arrT)"/>
+              <rect x="352" y="344" width="318" height="26" rx="13" fill="#151E30" stroke="#2DD4BF" stroke-width="1.4"/>
+              <text x="511" y="361" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2DD4BF">Original Query sent directly to LLM alongside chunks</text>
+            </g>
+
+            <!-- Lane 1 Nodes -->
+            <g class="rag-node" data-step="1">
+              <rect x="26" y="52" width="144" height="84" rx="12" fill="#151E30" stroke="#34496D" stroke-width="1.5"/>
+              <text x="98" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">PDFs / Runbooks</text>
+              <text x="98" y="109" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 1 · Raw sources</text>
+            </g>
+
+            <g class="rag-node" data-step="2">
+              <rect x="200" y="52" width="142" height="84" rx="12" fill="#151E30" stroke="#34496D" stroke-width="1.5"/>
+              <text x="271" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Extract Data</text>
+              <text x="271" y="109" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 2 · Clean text</text>
+            </g>
+
+            <g class="rag-node" data-step="3">
+              <rect x="372" y="52" width="166" height="84" rx="12" fill="#151E30" stroke="#2DD4BF" stroke-width="1.5"/>
+              <rect x="394" y="64" width="28" height="10" rx="3" fill="rgba(45,212,191,0.32)"/>
+              <rect x="426" y="64" width="28" height="10" rx="3" fill="rgba(45,212,191,0.32)"/>
+              <rect x="458" y="64" width="28" height="10" rx="3" fill="rgba(45,212,191,0.32)"/>
+              <rect x="490" y="64" width="24" height="10" rx="3" fill="rgba(45,212,191,0.32)"/>
+              <text x="455" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Overlapping Slices</text>
+              <text x="455" y="116" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 3 · Small chunks</text>
+            </g>
+
+            <g class="rag-node" data-step="4">
+              <rect x="568" y="52" width="158" height="84" rx="12" fill="#151E30" stroke="#2DD4BF" stroke-width="1.8"/>
+              <text x="647" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Embedding API</text>
+              <rect x="602" y="96" width="90" height="22" rx="11" fill="rgba(45,212,191,0.2)" stroke="#2DD4BF"/>
+              <text x="647" y="111" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2DD4BF">MODEL A</text>
+            </g>
+
+            <g class="rag-node" data-step="5">
+              <rect x="756" y="52" width="118" height="84" rx="12" fill="#151E30" stroke="#34496D" stroke-width="1.5"/>
+              <text x="815" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Vectors</text>
+              <text x="815" y="109" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 5 · Numbers</text>
+            </g>
+
+            <g class="rag-node" data-step="6">
+              <rect x="904" y="42" width="230" height="104" rx="12" fill="#10222A" stroke="#2DD4BF" stroke-width="2"/>
+              <text x="1019" y="66" text-anchor="middle" font-size="13.5" font-weight="800" fill="#F1F5F9">Vector Store</text>
+              <text x="1019" y="87" text-anchor="middle" font-size="11.5" fill="#CBD5E1">1. Embeddings · 2. Doc Chunks</text>
+              <text x="1019" y="111" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2DD4BF">ChromaDB · FAISS · Pinecone</text>
+              <text x="1019" y="129" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2DD4BF">Azure AI Search</text>
+            </g>
+
+            <!-- Lane 2 Nodes -->
+            <g class="rag-node" data-step="7">
+              <rect x="26" y="228" width="144" height="80" rx="12" fill="#151E30" stroke="#60A5FA" stroke-width="1.8"/>
+              <text x="98" y="264" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">User Query</text>
+              <text x="98" y="285" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 7 · Question</text>
+            </g>
+
+            <g class="rag-node" data-step="8">
+              <rect x="204" y="228" width="174" height="80" rx="12" fill="#151E30" stroke="#2DD4BF" stroke-width="1.8"/>
+              <text x="291" y="259" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Embedding API</text>
+              <rect x="242" y="271" width="98" height="22" rx="11" fill="rgba(45,212,191,0.2)" stroke="#2DD4BF"/>
+              <text x="291" y="286" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2DD4BF">MODEL A</text>
+            </g>
+
+            <g class="rag-node" data-step="9">
+              <rect x="412" y="228" width="178" height="80" rx="12" fill="#151E30" stroke="#2DD4BF" stroke-width="1.5"/>
+              <text x="501" y="264" text-anchor="middle" font-size="13" font-weight="700" fill="#F1F5F9">Semantic Search</text>
+              <text x="501" y="285" text-anchor="middle" font-size="11.5" fill="#94A3B8">Step 9 · Compare vectors</text>
+            </g>
+
+            <g class="rag-node" data-step="10">
+              <rect x="624" y="228" width="178" height="80" rx="12" fill="#151E30" stroke="#34D399" stroke-width="1.5"/>
+              <rect x="644" y="242" width="92" height="6" rx="3" fill="#34D399"/>
+              <rect x="644" y="252" width="68" height="6" rx="3" fill="rgba(52,211,153,0.6)"/>
+              <rect x="644" y="262" width="46" height="6" rx="3" fill="rgba(52,211,153,0.35)"/>
+              <text x="713" y="290" text-anchor="middle" font-size="12.5" font-weight="700" fill="#34D399">Top-K Doc Chunks</text>
+            </g>
+
+            <g class="rag-node" data-step="11">
+              <rect x="836" y="228" width="138" height="80" rx="12" fill="#15223D" stroke="#60A5FA" stroke-width="1.8"/>
+              <text x="905" y="264" text-anchor="middle" font-size="14" font-weight="800" fill="#F1F5F9">LLM</text>
+              <text x="905" y="285" text-anchor="middle" font-size="11.5" fill="#94A3B8">Query + chunks</text>
+            </g>
+
+            <g class="rag-node" data-step="12">
+              <rect x="1008" y="228" width="126" height="80" rx="12" fill="rgba(52,211,153,0.14)" stroke="#34D399" stroke-width="1.8"/>
+              <text x="1071" y="264" text-anchor="middle" font-size="13.5" font-weight="800" fill="#34D399">Answer</text>
+              <text x="1071" y="285" text-anchor="middle" font-size="11.5" fill="#CBD5E1">Grounded reply</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="card-elev" style="margin-top:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <span class="pill pill-teal" id="ragBadge">Overview</span>
+          <span id="ragCaption" style="font-size:14.5px; color:var(--text);">Click any node or press Auto-Play Trace to walk Indexing (1–6) and Query Time (7–12). Embeddings find the match; readable doc chunks go to the LLM.</span>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 6: RAG ARCHITECTURES & RUNBOOK EXAMPLE
+           ================================================================= -->
+      <section class="slide" id="slide-5">
+        <span class="tag tag-teal">RAG · 3 of 3</span>
+        <h2 class="title">RAG Architectures + Runbook Example</h2>
+        <p class="lead">Vector search handles meaning well, while Hybrid RAG catches exact SRE identifiers like <code>OOMKilled</code> or <code>payment-api-7d8f9c</code>.</p>
+
+        <div class="tbl-wrap" style="margin-bottom:20px;">
+          <table class="clean">
+            <thead>
+              <tr><th>Architecture</th><th>Retrieval Type</th><th>Typical Use Cases</th><th>SRE Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Naive / Standard RAG</td><td>Vector Only</td><td>FAQs / Chatbots</td><td>Paraphrased questions over onboarding guides</td></tr>
+              <tr><td>Hybrid RAG</td><td>Vector + Keyword</td><td>Enterprise Search / E-commerce</td><td>Runbooks with exact codes (<code>OOMKilled</code>, <code>payment-api-7d8f9c</code>)</td></tr>
+              <tr><td>RAG with Memory</td><td>Contextual Memory</td><td>Support assistant / Chatbots</td><td>Multi-turn incident chat remembering the active pod &amp; cluster</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <span style="font-size:15.5px; color:var(--text);"><strong>Same Question:</strong> "Why is <code>payment-api</code> getting <code>OOMKilled</code>, and who do I escalate to right now?"</span>
+            <span class="pill pill-teal">Retrieved: runbook-payment-api.md</span>
+          </div>
+          <div class="grid-2">
+            <div class="card-elev">
+              <span class="pill" style="margin-bottom:8px;">Normal LLM (Closed-Book)</span>
+              <p class="muted-block">"An <code>OOMKilled</code> error happens when a container hits its memory limit. Common causes include memory leaks, heavy traffic, or too low a limit. Check your metrics, inspect recent deployments, and check your internal service catalog for the on-call engineer."</p>
+            </div>
+            <div class="card-elev" style="border-color:var(--teal-bd);">
+              <span class="pill pill-teal" style="margin-bottom:8px;">With RAG (Open-Book)</span>
+              <p style="font-size:14.5px; color:var(--text); line-height:1.55;">"According to <code>runbook-payment-api.md</code>, <code>v2.4.x</code> has a known heap leak in the batch export job above ~400 req/min. Set <code>BATCH_EXPORT_ENABLED=false</code> and trigger a rollout restart (do not bump past <code>1Gi</code> without checking node headroom). Escalate to <code>#payments-oncall</code>."</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 7: WHAT IS FINE-TUNING? (LAUKIPHONE 12)
+           ================================================================= -->
+      <section class="slide" id="slide-6">
+        <span class="tag tag-amber">Fine-Tuning · 1 of 3</span>
+        <h2 class="title">What Is Fine-Tuning?</h2>
+        <p class="lead">Specialized coaching or residency — taking an already-graduated student and drilling hundreds of worked examples until tone, empathy, and style become second nature.</p>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+          <span class="pill">Closed-Book (Base LLM)</span>
+          <span style="color:var(--subtle);">→</span>
+          <span class="pill">Open-Book (RAG)</span>
+          <span style="color:var(--subtle);">→</span>
+          <span class="pill pill-amber">Specialized Coaching / Residency (Fine-Tuning)</span>
+        </div>
+
+        <div class="grid-2">
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="card-elev">
+              <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Question · Base Models (GPT / LLaMA)</span>
+              <p style="font-size:15.5px; color:var(--text); margin-top:4px;">"My LaukiPhone 12 screen cracked. What are my options?"</p>
+            </div>
+            <div class="card-elev">
+              <span class="pill" style="margin-bottom:6px;">General Response</span>
+              <p class="muted-block">"You should contact the manufacturer or visit an authorized service center."</p>
+            </div>
+            <div class="card-elev" style="border-color:var(--amber-bd); background:var(--amber-bg);">
+              <span class="pill pill-amber" style="margin-bottom:6px;">Correct Response (Target Tone + Policy)</span>
+              <p style="font-size:15.5px; color:var(--text);">"I'm really sorry to hear that! If you have LaukiCare+, we'll replace it free."</p>
+            </div>
+          </div>
+
+          <div class="card" style="padding:16px;">
+            <strong style="font-size:14px; color:var(--amber); display:block; margin-bottom:10px; text-transform:uppercase; letter-spacing:0.05em;">Sample Training Pairs (Question → Response)</strong>
+            <div class="tbl-wrap">
+              <table class="clean" style="min-width:0; font-size:14px;">
+                <thead><tr><th>Question</th><th>Response</th></tr></thead>
+                <tbody>
+                  <tr><td style="font-weight:500;">Cracked my LaukiPhone 12 screen</td><td>I'm really sorry to hear that! If you have LaukiCare+, we'll replace it free.</td></tr>
+                  <tr><td style="font-weight:500;">How long does the battery last?</td><td>The LaukiPhone 12 gives around 18 hours on a full charge with regular usage.</td></tr>
+                  <tr><td style="font-weight:500;">My order status is stuck at processing</td><td>Could you please share your order ID? I'll check it right away.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="font-size:12.5px; color:var(--subtle); margin-top:10px;">In production, keep changing specs/policies in RAG and fine-tune primarily for empathy, phrasing, and habits.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 8: RAG vs. FINE-TUNING SIDE-BY-SIDE
+           ================================================================= -->
+      <section class="slide" id="slide-7">
+        <div class="row-between" style="margin-bottom:8px;">
+          <div>
+            <span class="tag tag-amber">Fine-Tuning · 2 of 3</span>
+            <h2 class="title">RAG vs. Fine-Tuning Side-by-Side</h2>
+          </div>
+          <div class="seg" role="tablist">
+            <button class="active" data-s8="a" type="button">Stressed Customer</button>
+            <button data-s8="b" type="button">Slang &amp; Frustration</button>
+            <button data-s8="c" type="button">SRE Incident Coach</button>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px; padding:24px;">
+          <p id="s8Q" style="font-size:17px; font-weight:600; color:var(--text); margin-bottom:18px;"></p>
+          <div class="grid-2">
+            <div class="card-elev">
+              <span class="pill pill-teal" id="s8LeftLbl" style="margin-bottom:10px;">RAG</span>
+              <p id="s8Left" style="font-size:15.5px; color:var(--muted); line-height:1.6;"></p>
+            </div>
+            <div class="card-elev" style="border-color:var(--amber-bd); background:var(--amber-bg);">
+              <span class="pill pill-amber" style="margin-bottom:10px;">Fine-Tuned Model</span>
+              <p id="s8Right" style="font-size:15.5px; color:var(--text); line-height:1.6;"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-elev" style="border-left:4px solid var(--teal);">
+            <strong style="color:var(--teal); font-size:15px; display:block; margin-bottom:6px;">Benefits of RAG</strong>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <span class="pill pill-teal">Easy to Update Knowledge</span>
+              <span class="pill pill-teal">Low Cost</span>
+            </div>
+          </div>
+          <div class="card-elev" style="border-left:4px solid var(--amber);">
+            <strong style="color:var(--amber); font-size:15px; display:block; margin-bottom:6px;">Benefits of Fine-Tuning</strong>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <span class="pill pill-amber">Handles Emotions/Slang</span>
+              <span class="pill pill-amber">Answers with Brand Tone</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 9: TYPES OF FINE-TUNING
+           ================================================================= -->
+      <section class="slide" id="slide-8">
+        <div class="row-between" style="margin-bottom:6px;">
+          <div>
+            <span class="tag tag-amber">Fine-Tuning · 3 of 3</span>
+            <h2 class="title">Types of Fine-Tuning</h2>
+          </div>
+          <div class="seg" role="tablist">
+            <button data-ft="full" type="button">Full Fine-Tuning</button>
+            <button class="active" data-ft="lora" type="button">LoRA (PEFT)</button>
+            <button data-ft="qlora" type="button">QLoRA (PEFT)</button>
+          </div>
+        </div>
+        <p class="lead">Full weight retraining vs. Parameter-Efficient Fine-Tuning (PEFT) with swappable task adapters.</p>
+
+        <div class="grid-2" style="align-items:center;">
+          <div class="card" style="text-align:center;">
+            <span class="pill pill-amber" id="ftBadge" style="margin-bottom:12px;">Swappable &amp; efficient</span>
+            <svg id="ftSvg" viewBox="0 0 380 184" width="100%" style="max-width:380px; display:block; margin:0 auto;"></svg>
+            <p id="ftCap" class="muted-block" style="font-size:13.5px; margin-top:10px;"></p>
+          </div>
+
+          <div class="card">
+            <span class="pill" id="ftCat" style="margin-bottom:8px;">PEFT</span>
+            <h3 id="ftTitle" style="font-size:25px; font-weight:800; margin-bottom:12px;">LoRA (Low-Rank Adaptation)</h3>
+            <ul id="ftBullets" style="padding-left:20px; color:var(--text); font-size:15.5px; display:grid; gap:9px; margin-bottom:20px;"></ul>
+            <div class="grid-3">
+              <div class="card-elev" style="padding:10px 12px;"><div style="font-size:11px; color:var(--muted); text-transform:uppercase;">Memory / Compute</div><div id="ftCompute" style="font-weight:700; font-size:14px; margin-top:2px;"></div></div>
+              <div class="card-elev" style="padding:10px 12px;"><div style="font-size:11px; color:var(--muted); text-transform:uppercase;">Adapter Swap</div><div id="ftSwap" style="font-weight:700; font-size:14px; margin-top:2px;"></div></div>
+              <div class="card-elev" style="padding:10px 12px;"><div style="font-size:11px; color:var(--muted); text-transform:uppercase;">Best When</div><div id="ftBest" style="font-weight:700; font-size:13px; margin-top:2px;"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 10: COMPARE ALL THREE & INTERACTIVE LEVER PICKER
+           ================================================================= -->
+      <section class="slide" id="slide-9">
+        <span class="tag tag-grad">Compare &amp; Decide</span>
+        <h2 class="title">Compare All Three &amp; Interactive Lever Picker</h2>
+
+        <div class="tbl-wrap" style="margin-bottom:18px;">
+          <table class="clean" style="font-size:14px;">
+            <thead>
+              <tr>
+                <th>Criteria</th>
+                <th style="color:var(--blue);">Prompting</th>
+                <th style="color:var(--teal);">RAG</th>
+                <th style="color:var(--amber);">Fine-Tuning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Exam Analogy</td><td>Clearer question paper</td><td>Open-book exam</td><td>Specialized coaching</td></tr>
+              <tr><td>What Changes</td><td>Your instructions</td><td>External docs read</td><td>Model weights &amp; habits</td></tr>
+              <tr><td>Upfront Effort</td><td>Minutes, no infra</td><td>Medium (index + evals)</td><td>High (clean data + GPUs)</td></tr>
+              <tr><td>Update Facts</td><td>Edit prompt text</td><td>Re-index docs</td><td>Retrain weights</td></tr>
+              <tr><td>Best For</td><td>Format, rules &amp; quick clarity</td><td>Fresh or private knowledge</td><td>Empathy, slang &amp; brand tone</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:12px;">
+            <strong style="font-size:16px;">Interactive Live Recommendation Engine</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="btn active" data-pre="slack" type="button">1 · Slack Update</button>
+              <button class="btn" data-pre="runbook" type="button">2 · Runbook Q&amp;A</button>
+              <button class="btn" data-pre="empathy" type="button">3 · Empathetic Bot</button>
+              <button class="btn" data-pre="logtag" type="button">4 · High-Vol Log Tagger</button>
+              <button class="btn" data-pre="combo" type="button">5 · Specialist + Live Docs</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="align-items:center;">
+            <div style="display:grid; gap:8px;">
+              <div class="q-item">
+                <span>Data freshness / fast-changing facts?</span>
+                <div class="seg" data-q="fresh"><button class="active" data-v="0" type="button">Static</button><button data-v="1" type="button">Dynamic</button></div>
+              </div>
+              <div class="q-item">
+                <span>Internal / private docs needed?</span>
+                <div class="seg" data-q="docs"><button class="active" data-v="0" type="button">No</button><button data-v="1" type="button">Yes</button></div>
+              </div>
+              <div class="q-item">
+                <span>Strict custom tone / slang / habit?</span>
+                <div class="seg" data-q="tone"><button class="active" data-v="0" type="button">No</button><button data-v="1" type="button">Yes</button></div>
+              </div>
+              <div class="q-item">
+                <span>High call volume (token cost matters)?</span>
+                <div class="seg" data-q="vol"><button class="active" data-v="0" type="button">Low</button><button data-v="1" type="button">High</button></div>
+              </div>
+              <div class="q-item">
+                <span>500+ checked examples &amp; GPU budget?</span>
+                <div class="seg" data-q="gpu"><button class="active" data-v="0" type="button">No</button><button data-v="1" type="button">Yes</button></div>
+              </div>
+            </div>
+
+            <div class="card-elev" id="recPanel" style="padding:22px; border-color:var(--blue-bd);">
+              <span class="pill pill-blue" id="recBadge">Recommended Approach</span>
+              <h3 id="recTitle" style="font-size:28px; font-weight:800; margin:10px 0 8px;">Prompting</h3>
+              <p id="recWhy" style="font-size:15px; color:var(--text); margin-bottom:10px;"></p>
+              <p style="font-size:12.5px; color:var(--subtle);">Rule of thumb: prompt first, ground with RAG for changing facts, and fine-tune last for tone or high-volume habits.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 11: LAB 1 SETUP — TEMPERATURE & MODEL SIZE
+           ================================================================= -->
+      <section class="slide" id="slide-10">
+        <span class="tag tag-emerald">Part 2 · Lab 1 Setup</span>
+        <h2 class="title">Before the Results: Temperature &amp; Model Size</h2>
+        <p class="lead">I ran the exact same Kubernetes alert through all 4 scenarios 5 times each (20 runs total) using local Ollama models.</p>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <!-- Interactive Temperature -->
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <strong style="font-size:16.5px;">What Is Temperature?</strong>
+              <div class="seg">
+                <button class="active" id="t0Btn" type="button">Temp = 0 (Focused)</button>
+                <button id="t1Btn" type="button">Temp = 1 (Creative)</button>
+              </div>
+            </div>
+            <p class="muted-block" style="font-size:14px; margin-bottom:14px;">Controls randomness when selecting the next token.</p>
+            <div style="display:grid; gap:10px; margin-bottom:14px;" id="tempBars"></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <button class="btn emerald" id="sampleBtn" type="button">Sample Next Token</button>
+              <span id="tempNote" style="font-size:13px; color:var(--muted);">Deterministic: picks highest probability every time.</span>
+            </div>
+            <div id="pickHistory" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; min-height:24px;"></div>
+          </div>
+
+          <!-- Model Size -->
+          <div class="card">
+            <strong style="font-size:16.5px; display:block; margin-bottom:12px;">Model Size Comparison</strong>
+            <svg viewBox="0 0 420 112" width="100%" style="margin-bottom:12px;" aria-label="llama3.2:1b vs llama3.2:3b relative size">
+              <text x="6" y="34" font-size="14" font-weight="700" fill="#60A5FA">1B</text>
+              <rect x="44" y="16" width="110" height="28" rx="6" fill="rgba(96,165,250,0.28)" stroke="#60A5FA" stroke-width="1.6"/>
+              <text x="166" y="34" font-size="12.5" fill="#94A3B8">llama3.2:1b · compact &amp; fast</text>
+
+              <text x="6" y="84" font-size="14" font-weight="700" fill="#2DD4BF">3B</text>
+              <rect x="44" y="66" width="320" height="28" rx="6" fill="rgba(45,212,191,0.28)" stroke="#2DD4BF" stroke-width="1.6"/>
+              <text x="204" y="84" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F1F5F9">llama3.2:3b · ~3× parameters</text>
+            </svg>
+            <ul style="padding-left:20px; color:var(--text); font-size:14.5px; display:grid; gap:7px;">
+              <li><strong><code>llama3.2:1b</code>:</strong> Faster (13.14s avg client), lighter outputs (229.7 out), weaker rule-following</li>
+              <li><strong><code>llama3.2:3b</code>:</strong> Slower (35.23s avg client, 2.68×), richer detail (312.4 out), followed <code>"unknown"</code> rule</li>
+              <li><strong>Input:</strong> Same <code>KubernetesPodCrashLoop</code> alert (282 tokens, no severity field)</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 2x2 Test Matrix -->
+        <div class="card-elev" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <span class="pill pill-blue">Exp 1 · 1B · T=0 (5 runs)</span>
+            <span class="pill pill-blue">Exp 2 · 1B · T=1 (5 runs)</span>
+            <span class="pill pill-teal">Exp 3 · 3B · T=0 (5 runs)</span>
+            <span class="pill pill-teal">Exp 4 · 3B · T=1 (5 runs)</span>
+            <span class="pill pill-emerald">20 Total Runs</span>
+          </div>
+          <button class="btn emerald" id="goLabResults" type="button">View Lab 1 Results →</button>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           SLIDE 12: LAB 1 RESULTS DASHBOARD (20 RUNS)
+           ================================================================= -->
+      <section class="slide" id="slide-11">
+        <div class="row-between" style="margin-bottom:12px;">
+          <div>
+            <span class="tag tag-emerald">Part 2 · Lab 1 Results</span>
+            <h2 class="title" style="margin-bottom:0;">Lab 1 Results Dashboard (20 Verified Runs)</h2>
+          </div>
+          <div class="seg" role="tablist">
+            <button class="active" data-ltab="explorer" type="button">Run Explorer (Dropdown)</button>
+            <button data-ltab="charts" type="button">Charts &amp; Telemetry</button>
+            <button data-ltab="matrix" type="button">Quality Matrix (20 Runs)</button>
+          </div>
+        </div>
+
+        <!-- TAB A: RUN EXPLORER (DEFAULT ACTIVE) -->
+        <div id="ltab-explorer">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <select class="ui-select" id="expA" aria-label="Scenario A"></select>
+              <select class="ui-select" id="runA" aria-label="Run A"></select>
+              <button class="btn" id="cmpBtn" type="button">Compare Side-by-Side</button>
+              <select class="ui-select hidden" id="expB" aria-label="Scenario B"></select>
+              <select class="ui-select hidden" id="runB" aria-label="Run B"></select>
+            </div>
+            <span class="pill pill-emerald">Totals: in=5,640 · out=5,421 · total=11,061</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+            <button class="btn" data-jump="0,0" type="button" style="font-size:12px; padding:4px 10px;">Exp 1 R1 (cold start)</button>
+            <button class="btn" data-jump="1,3" type="button" style="font-size:12px; padding:4px 10px;">Exp 2 R4 (disk hallucination)</button>
+            <button class="btn" data-jump="2,0" type="button" style="font-size:12px; padding:4px 10px;">Exp 3 R1 (deterministic 315 tok)</button>
+            <button class="btn" data-jump="3,3" type="button" style="font-size:12px; padding:4px 10px;">Exp 4 R4 (empty missing_information)</button>
+          </div>
+
+          <div class="json-grid" id="jsonGrid">
+            <div class="card" id="paneA" style="padding:16px;"></div>
+            <div class="card hidden" id="paneB" style="padding:16px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB B: CHARTS & TELEMETRY -->
+        <div id="ltab-charts" class="hidden">
+          <div class="grid-4" style="margin-bottom:16px;">
+            <div class="card-elev"><div class="kpi-val" style="color:var(--blue);">13.14s</div><div class="kpi-lbl">1B avg client · 229.7 out · 20.8 tok/s</div></div>
+            <div class="card-elev"><div class="kpi-val" style="color:var(--teal);">35.23s</div><div class="kpi-lbl">3B avg client · 312.4 out · 9.5 tok/s (2.68×)</div></div>
+            <div class="card-elev"><div class="kpi-val" style="color:var(--text);">2.05s</div><div class="kpi-lbl">Avg fixed overhead (all 20 runs)</div></div>
+            <div class="card-elev"><div class="kpi-val" style="color:var(--emerald);">20 / 20</div><div class="kpi-lbl">JSON schema PASSED (11,061 total tok)</div></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="card" style="padding:16px;">
+              <strong style="font-size:14.5px; display:block;">Avg Client Latency (Ollama + Overhead)</strong>
+              <span style="font-size:12px; color:var(--subtle);">Hover bars for exact breakdown</span>
+              <svg id="chartLat" viewBox="0 0 520 218" width="100%" style="margin-top:6px;"></svg>
+            </div>
+            <div class="card" style="padding:16px;">
+              <strong style="font-size:14.5px; display:block;">Output Tokens per Run (R1–R5)</strong>
+              <span style="font-size:12px; color:var(--subtle);">Fixed 282 input tokens per run</span>
+              <svg id="chartTok" viewBox="0 0 520 218" width="100%" style="margin-top:6px;"></svg>
+            </div>
+          </div>
+
+          <div class="card-elev" style="font-size:13.5px; color:var(--muted);">
+            <strong style="color:var(--text);">Run 1 Cold-Start Residuals (vs R2–R5 avg):</strong>
+            &nbsp; Exp 1: <strong style="color:var(--amber);">+4.55s</strong> &nbsp;·&nbsp;
+            Exp 2: <strong style="color:var(--amber);">+2.94s</strong> &nbsp;·&nbsp;
+            Exp 3: <strong style="color:var(--coral);">+8.91s</strong> &nbsp;·&nbsp;
+            Exp 4: <strong style="color:var(--amber);">+2.78s</strong>
+          </div>
+        </div>
+
+        <!-- TAB C: QUALITY MATRIX (20 RUNS) -->
+        <div id="ltab-matrix" class="hidden">
+          <div class="card" style="padding:18px; margin-bottom:14px; overflow-x:auto;">
+            <div class="mx-grid" id="mxGrid"></div>
+          </div>
+          <div class="grid-3">
+            <div class="card-elev" style="border-left:3px solid var(--amber);">
+              <strong style="color:var(--amber); font-size:13px;">Exp 1 · R1/R2 (1B T=0)</strong>
+              <p style="font-size:13px; color:var(--text); margin-top:4px;">"The pod's last termination was 10 minutes ago." <span style="color:var(--muted);">(misread alert duration)</span></p>
+            </div>
+            <div class="card-elev" style="border-left:3px solid var(--coral);">
+              <strong style="color:var(--coral); font-size:13px;">Exp 2 · R4 (1B T=1)</strong>
+              <p style="font-size:13px; color:var(--text); margin-top:4px;">"Disk space issue: ... due to disk space issues" <span style="color:var(--muted);">(+ "isOOMKilled" typo)</span></p>
+            </div>
+            <div class="card-elev" style="border-left:3px solid var(--amber);">
+              <strong style="color:var(--amber); font-size:13px;">Exp 4 · R4 (3B T=1)</strong>
+              <p style="font-size:13px; color:var(--text); margin-top:4px;"><code>missing_information: ["","","","","",""]</code> <span style="color:var(--muted);">(6 empty strings passed)</span></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- PINNED BOTTOM NAVIGATION BAR -->
+  <footer class="bottombar">
+    <button class="btn" id="prevBtn" type="button">← Prev</button>
+    <div class="dots-wrap" id="dotsWrap"></div>
+    <button class="btn" id="nextBtn" type="button">Next →</button>
+  </footer>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+
+  const esc = s => String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+  const SLIDE_META = [
+    { opt: '01 · Cover', dot: 's-cover' },
+    { opt: '02 · What Is Prompting?', dot: 's-blue' },
+    { opt: '03 · Prompt Anatomy', dot: 's-blue' },
+    { opt: '04 · What Is RAG?', dot: 's-teal' },
+    { opt: '05 · RAG Pipeline (2-Lane)', dot: 's-teal' },
+    { opt: '06 · RAG Architectures', dot: 's-teal' },
+    { opt: '07 · What Is Fine-Tuning?', dot: 's-amber' },
+    { opt: '08 · RAG vs. Fine-Tuning', dot: 's-amber' },
+    { opt: '09 · Types of Fine-Tuning', dot: 's-amber' },
+    { opt: '10 · Compare & Lever Picker', dot: 's-grad' },
+    { opt: '11 · Lab 1 Setup', dot: 's-emerald' },
+    { opt: '12 · Lab 1 Results (20 Runs)', dot: 's-emerald' }
+  ];
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const slideJump = document.getElementById('slideJump');
+  const dotsWrap = document.getElementById('dotsWrap');
+  const progressFill = document.getElementById('progressFill');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const topCounter = document.getElementById('topCounter');
+  const tooltip = document.getElementById('tooltip');
+
+  let cur = 0;
+
+  SLIDE_META.forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = m.opt;
+    slideJump.appendChild(opt);
+
+    const d = document.createElement('button');
+    d.className = `dot ${m.dot}${i === 0 ? ' active' : ''}`;
+    d.title = m.opt;
+    d.setAttribute('aria-label', m.opt);
+    d.addEventListener('click', () => go(i));
+    dotsWrap.appendChild(d);
+  });
+
+  const counterEl = document.createElement('span');
+  counterEl.className = 'bar-counter';
+  counterEl.textContent = '1 / 12';
+  dotsWrap.appendChild(counterEl);
+
+  function go(idx) {
+    if (idx < 0 || idx >= slides.length) return;
+    if (cur === 4 && idx !== 4) stopRag();
+    cur = idx;
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    Array.from(dotsWrap.querySelectorAll('.dot')).forEach((d, i) => d.classList.toggle('active', i === idx));
+    slideJump.value = idx;
+    const lbl = `${idx + 1} / ${slides.length}`;
+    counterEl.textContent = lbl;
+    topCounter.textContent = lbl;
+    progressFill.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    try { const h = '#slide-' + (idx + 1); if (location.hash !== h) history.replaceState(null, '', h); } catch (_) {}
+    prevBtn.disabled = idx === 0;
+    nextBtn.disabled = idx === slides.length - 1;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (idx === 2) { requestAnimationFrame(drawAnatomyArrows); setTimeout(drawAnatomyArrows, 60); }
+  }
+
+  slideJump.addEventListener('change', () => go(Number(slideJump.value)));
+  prevBtn.addEventListener('click', () => go(cur - 1));
+  nextBtn.addEventListener('click', () => go(cur + 1));
+  document.getElementById('goLabResults').addEventListener('click', () => go(11));
+
+  // Keyboard support: Left/Right arrows only
+  document.addEventListener('keydown', e => {
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'select' || tag === 'input' || tag === 'textarea') return;
+    if (e.key === 'ArrowRight') go(cur + 1);
+    else if (e.key === 'ArrowLeft') go(cur - 1);
+  });
+
+  // SLIDE 2: PROMPTING TOGGLE
+  document.querySelectorAll('[data-s2]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-s2]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const v = btn.dataset.s2;
+      document.getElementById('s2Vague').classList.toggle('hidden', v === 'clear');
+      document.getElementById('s2Clear').classList.toggle('hidden', v === 'vague');
+      document.getElementById('s2Grid').style.gridTemplateColumns = v === 'both' ? '' : '1fr';
+    });
+  });
+
+  // SLIDE 2: STEP-BY-STEP PROMPT IMPROVEMENT
+  const PS = [
+    { tab: '1 · Vague',
+      parts: [['Why is my pod failing?', true]],
+      out: ['Pods can fail for many reasons: image pull errors, failing health checks, resource limits, or misconfiguration. Check the logs, run kubectl describe pod, and review recent changes.'],
+      note: 'No evidence given, so the model can only offer a generic checklist, not a diagnosis.' },
+    { tab: '2 · + Evidence',
+      parts: [['Why is my pod failing? ', false], ['payment-api-7d8f9c (payments, production-gke): CrashLoopBackOff, 12 restarts, last termination OOMKilled, memory at 96% of the 512Mi limit, CPU 78%.', true]],
+      out: ['The container keeps exceeding its 512Mi memory limit and is killed (OOMKilled), so Kubernetes restarts it in a loop. High CPU alone does not cause an OOMKilled.'],
+      note: 'Added the real alert data, so the answer is specific. It still does not say what to do first or what is unknown.' },
+    { tab: '3 · + Role & scope',
+      parts: [['You’re an SRE assistant helping me triage a production alert. ', true], ['Why is my pod failing? payment-api-7d8f9c (payments, production-gke): CrashLoopBackOff, 12 restarts, last termination OOMKilled, memory at 96% of the 512Mi limit, CPU 78%. ', false], ['List the likely causes, most probable first, using only this evidence.', true]],
+      out: ['1. Memory limit too low for normal load.', '2. Memory leak in the container.', '3. Traffic or batch spike pushing usage over the limit.'],
+      note: 'Added a role and a scope. The causes are now ranked and tied to the evidence you gave.' },
+    { tab: '4 · + Rules',
+      parts: [['You’re an SRE assistant helping me triage a production alert. Why is my pod failing? payment-api-7d8f9c (payments, production-gke): CrashLoopBackOff, 12 restarts, last termination OOMKilled, memory at 96% of the 512Mi limit, CPU 78%. List the likely causes, most probable first, using only this evidence. ', false], ['If a fact is missing, write “unknown” instead of guessing. Do not invent a severity.', true]],
+      out: ['Severity: unknown (not provided).', 'Likely causes: memory limit too low, memory leak, load spike.', 'Not in the evidence: memory trend, recent deploys, heap profile.'],
+      note: 'Added a rule for gaps. In Lab 1, the 3B model followed this kind of rule and the 1B model did not.' },
+    { tab: '5 · + Format',
+      parts: [['(Same prompt, then) ', false], ['Return JSON only with: severity, observed_facts, possible_causes, missing_information, recommended_actions.', true]],
+      out: ['{ "severity": "unknown",', '"observed_facts": ["OOMKilled", "12 restarts", "memory 96% of 512Mi"],', '"possible_causes": ["limit too low", "memory leak"],', '"missing_information": ["memory trend", "recent deploys"],', '"recommended_actions": ["check memory graph", "review last deploy"] }'],
+      note: 'Added an exact structure that a script or dashboard can read. This is the same schema we validated in Lab 1.' },
+    { tab: '6 · Follow-up',
+      parts: [['(Follow-up) ', true], ['Why is memory usage high on this pod? Tell me what to check first.', true]],
+      out: ['Without a memory trend I cannot confirm the cause. Check first: working-set memory over 24h (a steady climb suggests a leak, a step change suggests a deploy), whether the image tag changed before the restarts began, then a heap profile.'],
+      note: 'Prompting is a loop: read the output, change one thing, run it again. A short follow-up often beats rewriting the whole prompt.' }
+  ];
+  const s2Steps = document.getElementById('s2Steps');
+  function setPS(i) {
+    const d = PS[i];
+    s2Steps.querySelectorAll('button').forEach((b, k) => b.classList.toggle('active', k === i));
+    document.getElementById('s2StepNo').textContent = `${i + 1} / ${PS.length}`;
+    document.getElementById('s2StepPrompt').innerHTML = '“' + d.parts.map(([t, n]) => n ? `<span style="background:var(--blue-bg); color:var(--blue); border-radius:4px; padding:0 3px;">${esc(t)}</span>` : esc(t)).join('') + '”';
+    document.getElementById('s2StepOut').innerHTML = d.out.map(esc).join('<br />');
+    document.getElementById('s2StepNote').textContent = d.note;
+  }
+  PS.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = d.tab;
+    b.addEventListener('click', () => setPS(i));
+    s2Steps.appendChild(b);
+  });
+  setPS(0);
+
+  // SLIDE 3: DYNAMIC CURVED BEZIER SVG ARROWS
+  const anatomyStage = document.getElementById('anatomyStage');
+  const anatomySvg = document.getElementById('anatomySvg');
+  const fewShotBtn = document.getElementById('fewShotBtn');
+  const fewShotCard = document.getElementById('fewShotCard');
+  const ANAT_COLORS = { role: '#60A5FA', context: '#2DD4BF', rules: '#FBBF24', format: '#A78BFA', example: '#34D399' };
+  const ANAT_MAP = [['role','role'], ['context','context'], ['rules','rules'], ['format','format'], ['example','format']];
+  let showFewShot = false, anatActive = null;
+
+  function drawAnatomyArrows() {
+    if (window.innerWidth <= 960) { anatomySvg.innerHTML = ''; return; }
+    const sr = anatomyStage.getBoundingClientRect();
+    if (!sr.width || !sr.height) return;
+    anatomySvg.setAttribute('viewBox', `0 0 ${sr.width} ${sr.height}`);
+    let defs = '<defs>', body = '';
+    ANAT_MAP.forEach(([pKey, tKey]) => {
+      if (pKey === 'example' && !showFewShot) return;
+      const src = anatomyStage.querySelector(`.p-part[data-part="${pKey}"]`);
+      const dst = anatomyStage.querySelector(`.slack-line[data-target="${tKey}"]`);
+      if (!src || !dst) return;
+      const r1 = src.getBoundingClientRect(), r2 = dst.getBoundingClientRect();
+      const x1 = r1.right - sr.left + 2, y1 = r1.top + r1.height / 2 - sr.top;
+      const x2 = r2.left - sr.left - 8, y2 = r2.top + r2.height / 2 - sr.top;
+      const dx = Math.max(30, (x2 - x1) * 0.5);
+      const c = ANAT_COLORS[pKey];
+      const active = !anatActive || anatActive === pKey || (anatActive === tKey && pKey !== 'example');
+      const op = anatActive ? (active ? 1 : 0.14) : 0.85;
+      const sw = anatActive && active ? 3.2 : 2;
+      defs += `<marker id="am-${pKey}" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="${c}"/></marker>`;
+      body += `<circle cx="${x1}" cy="${y1}" r="3" fill="${c}" opacity="${op}"/>`;
+      body += `<path d="M ${x1} ${y1} C ${x1+dx} ${y1}, ${x2-dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="${sw}" opacity="${op}" marker-end="url(#am-${pKey})"/>`;
+    });
+    anatomySvg.innerHTML = defs + '</defs>' + body;
+  }
+
+  function setAnatHighlight(key) {
+    anatActive = key;
+    const targetForKey = key === 'example' ? 'format' : key;
+    anatomyStage.querySelectorAll('.p-part').forEach(el => {
+      const isHi = Boolean(key && el.dataset.part === key);
+      el.classList.toggle('hi', isHi);
+      el.classList.toggle('dim', Boolean(key && !isHi));
+    });
+    anatomyStage.querySelectorAll('.slack-line').forEach(el => {
+      const isHi = Boolean(targetForKey && el.dataset.target === targetForKey);
+      el.classList.toggle('hi', isHi);
+      el.classList.toggle('dim', Boolean(targetForKey && !isHi));
+    });
+    drawAnatomyArrows();
+  }
+  anatomyStage.querySelectorAll('.p-part').forEach(el => {
+    el.addEventListener('mouseenter', () => setAnatHighlight(el.dataset.part));
+    el.addEventListener('mouseleave', () => setAnatHighlight(null));
+    el.addEventListener('click', () => setAnatHighlight(anatActive === el.dataset.part ? null : el.dataset.part));
+  });
+  anatomyStage.querySelectorAll('.slack-line').forEach(el => {
+    el.addEventListener('mouseenter', () => setAnatHighlight(el.dataset.target));
+    el.addEventListener('mouseleave', () => setAnatHighlight(null));
+    el.addEventListener('click', () => setAnatHighlight(anatActive === el.dataset.target ? null : el.dataset.target));
+  });
+  fewShotBtn.addEventListener('click', () => {
+    showFewShot = !showFewShot;
+    fewShotBtn.classList.toggle('active', showFewShot);
+    fewShotBtn.textContent = showFewShot ? '− Hide Style Example' : '+ Style Example (Few-Shot)';
+    fewShotCard.classList.toggle('hidden', !showFewShot);
+    setAnatHighlight(null);
+    requestAnimationFrame(drawAnatomyArrows);
+  });
+  window.addEventListener('resize', () => { if (cur === 2) requestAnimationFrame(drawAnatomyArrows); });
+
+  // SLIDE 5: INTERACTIVE RAG
+  const RAG_TXT = {
+    1: 'Step 1 (Indexing): Start with internal PDFs, runbooks, and wiki pages.',
+    2: 'Step 2 (Indexing): Extract clean plain text from each document.',
+    3: 'Step 3 (Indexing): Split into small overlapping slices so meaning stays intact.',
+    4: 'Step 4 (Indexing): Call Embedding API using MODEL A to turn each slice into a vector.',
+    5: 'Step 5 (Indexing): Produce numeric vectors representing semantic meaning.',
+    6: 'Step 6 (Indexing): Store BOTH embeddings and original doc chunks in ChromaDB, FAISS, Pinecone, or Azure AI Search.',
+    7: 'Step 7 (Query Time): A user submits a question or alert message.',
+    8: 'Step 8 (Query Time): Embed the User Query using the exact same MODEL A so vector spaces match.',
+    9: 'Step 9 (Query Time): Run Semantic Search comparing query vector against stored vectors.',
+    10: 'Step 10 (Query Time): Retrieve the Top-K ranked readable doc chunks (not raw vectors).',
+    11: 'Step 11 (Query Time): Feed BOTH the original Query (dashed bypass arrow) and Top-K doc chunks into the LLM.',
+    12: 'Step 12 (Query Time): LLM generates a grounded answer citing the retrieved docs.'
+  };
+  let ragStep = 0, ragTimer = null;
+  const ragPlay = document.getElementById('ragPlay');
+  function setRag(s) {
+    ragStep = s;
+    document.getElementById('ragBadge').textContent = s === 0 ? 'Overview' : `Step ${s} / 12`;
+    document.getElementById('ragCaption').textContent = s === 0 ? 'Click any node or press Auto-Play Trace to walk Indexing (1–6) and Query Time (7–12). Embeddings find the match; readable doc chunks go to the LLM.' : RAG_TXT[s];
+    document.querySelectorAll('.rag-node').forEach(n => n.classList.toggle('dim', s !== 0 && Number(n.dataset.step) !== s));
+    document.querySelectorAll('.rag-edge').forEach(e => {
+      const list = e.dataset.steps.split(',').map(Number);
+      e.classList.toggle('dim', s !== 0 && list.indexOf(s) === -1);
+    });
+  }
+  function stopRag() {
+    if (ragTimer) { clearInterval(ragTimer); ragTimer = null; ragPlay.textContent = 'Auto-Play Trace'; ragPlay.classList.remove('active'); }
+  }
+  document.querySelectorAll('.rag-node').forEach(n => n.addEventListener('click', () => { stopRag(); setRag(Number(n.dataset.step)); }));
+  document.getElementById('ragPrev').addEventListener('click', () => { stopRag(); setRag(ragStep <= 1 ? 12 : ragStep - 1); });
+  document.getElementById('ragNext').addEventListener('click', () => { stopRag(); setRag(ragStep >= 12 ? 1 : ragStep + 1); });
+  document.getElementById('ragAll').addEventListener('click', () => { stopRag(); setRag(0); });
+  ragPlay.addEventListener('click', () => {
+    if (ragTimer) { stopRag(); return; }
+    ragPlay.textContent = 'Pause'; ragPlay.classList.add('active');
+    if (ragStep === 0) setRag(1);
+    ragTimer = setInterval(() => setRag(ragStep >= 12 ? 1 : ragStep + 1), 1600);
+  });
+
+  // SLIDE 8: RAG vs FINE-TUNING
+  const S8 = {
+    a: {
+      q: '"My phone broke, not sure if warranty covers this. I\'m kinda stressed tbh."',
+      lbl: 'RAG',
+      l: '"LaukiCare+ covers accidental damage including screen cracks. Warranty lasts 1 year from purchase date."',
+      r: '"Hey! I\'m really sorry to hear that. If you\'re enrolled in LaukiCare+, accidental damage like this is totally covered. Let me quickly check your coverage — can I have your order ID?"'
+    },
+    b: {
+      q: '"Yo my phone\'s gone bust again, like screen black and buttons dead. I can\'t deal with this."',
+      lbl: 'RAG',
+      l: '"Please refer to our troubleshooting guide for screen and button-related issues. If the device is still under warranty, service is available at authorized centers."',
+      r: '"Hey! Sounds super frustrating. Let\'s get this sorted ASAP. Could you tell me when you bought your LaukiPhone? I\'ll check if we can replace it or fix it for free."'
+    },
+    c: {
+      q: '"I just pushed a config change to payments and pods are throwing 500s. I think I broke prod, I\'m freaking out."',
+      lbl: 'Normal LLM',
+      l: '"A 500 error indicates a server-side failure. First, roll back your most recent config commit, verify logs via kubectl logs, and review change-management procedures so this does not recur."',
+      r: '"You\'re okay — take ten seconds, breathe, and let\'s fix this together. Config bugs happen to all of us. Step 1: roll back that last change right now. Step 2: drop the commit link in #incident-bridge and I\'ll stay with you until pods come back green."'
+    }
+  };
+  function setS8(k) {
+    const d = S8[k];
+    document.getElementById('s8Q').textContent = d.q;
+    document.getElementById('s8LeftLbl').textContent = d.lbl;
+    document.getElementById('s8Left').textContent = d.l;
+    document.getElementById('s8Right').textContent = d.r;
+  }
+  document.querySelectorAll('[data-s8]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-s8]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); setS8(b.dataset.s8);
+  }));
+  setS8('a');
+
+  // SLIDE 9: TYPES OF FINE-TUNING
+  const FT = {
+    full: {
+      badge: 'Heavy GPU memory', cat: 'Full Retraining', title: 'Full Fine-Tuning',
+      cap: 'Every parameter in the base model is updated.',
+      bullets: ['Updates 100% of model weights during training', 'Highest GPU VRAM and compute requirement', 'Stores a separate full model copy for every task'],
+      compute: 'High', swap: 'Heavy copy', best: 'Large dataset + big GPU budget'
+    },
+    lora: {
+      badge: 'Swappable & efficient', cat: 'PEFT', title: 'LoRA (Low-Rank Adaptation)',
+      cap: 'Frozen base weights + tiny swappable adapter.',
+      bullets: ['Freezes base weights, trains small low-rank adapter matrices', 'Much faster training & tiny checkpoint files', 'Swap adapters instantly (support voice vs. log parser)'],
+      compute: 'Medium', swap: 'Instant swap', best: 'Tone, empathy & narrow formats'
+    },
+    qlora: {
+      badge: 'Lowest VRAM footprint', cat: 'PEFT', title: 'QLoRA (Quantized LoRA)',
+      cap: '4-bit quantized base + tiny adapter.',
+      bullets: ['Quantizes frozen base model to 4-bit precision in memory', 'Trains the same compact LoRA adapter on top', 'Lets teams fine-tune larger open models on modest GPUs'],
+      compute: 'Low', swap: 'Instant swap', best: 'Bigger open models, small GPU'
+    }
+  };
+  function drawFt(mode) {
+    const d = FT[mode];
+    document.getElementById('ftBadge').textContent = d.badge;
+    document.getElementById('ftCat').textContent = d.cat;
+    document.getElementById('ftTitle').textContent = d.title;
+    document.getElementById('ftCap').textContent = d.cap;
+    document.getElementById('ftBullets').innerHTML = d.bullets.map(t => `<li>${esc(t)}</li>`).join('');
+    document.getElementById('ftCompute').textContent = d.compute;
+    document.getElementById('ftSwap').textContent = d.swap;
+    document.getElementById('ftBest').textContent = d.best;
+
+    let svg = '';
+    const fill = mode === 'full' ? 'rgba(251,191,36,0.34)' : mode === 'lora' ? '#151E30' : 'rgba(45,212,191,0.12)';
+    const stroke = mode === 'full' ? '#FBBF24' : mode === 'lora' ? '#64748B' : '#2DD4BF';
+    const dash = mode === 'qlora' ? ' stroke-dasharray="3 2"' : '';
+    const bx = mode === 'full' ? 112 : 52;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        svg += `<rect x="${bx + c*39}" y="${18 + r*36}" width="33" height="30" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.4"${dash}/>`;
+      }
+    }
+    if (mode === 'full') {
+      svg += `<text x="190" y="176" text-anchor="middle" font-size="12" font-weight="700" fill="#FBBF24">All weights trained</text>`;
+    } else {
+      svg += `<text x="130" y="176" text-anchor="middle" font-size="11.5" font-weight="600" fill="${mode === 'qlora' ? '#2DD4BF' : '#94A3B8'}">${mode === 'qlora' ? '4-bit quantized base' : 'Frozen base weights'}</text>`;
+      svg += `<text x="234" y="96" text-anchor="middle" font-size="22" font-weight="800" fill="#FBBF24">+</text>`;
+      svg += `<rect x="262" y="34" width="44" height="108" rx="8" fill="rgba(251,191,36,0.28)" stroke="#FBBF24" stroke-width="2"/>`;
+      svg += `<text x="284" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#FBBF24">Adapter</text>`;
+    }
+    document.getElementById('ftSvg').innerHTML = svg;
+  }
+  document.querySelectorAll('[data-ft]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-ft]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); drawFt(b.dataset.ft);
+  }));
+  drawFt('lora');
+
+  // SLIDE 10: INTERACTIVE RECOMMENDER (5 PRESETS)
+  const qState = { fresh: 0, docs: 0, tone: 0, vol: 0, gpu: 0 };
+  const PRESETS = {
+    slack:   { fresh: 0, docs: 0, tone: 0, vol: 0, gpu: 0 },
+    runbook: { fresh: 1, docs: 1, tone: 0, vol: 0, gpu: 0 },
+    empathy: { fresh: 1, docs: 1, tone: 1, vol: 0, gpu: 1 },
+    logtag:  { fresh: 0, docs: 0, tone: 1, vol: 1, gpu: 1 },
+    combo:   { fresh: 1, docs: 1, tone: 1, vol: 1, gpu: 1 }
+  };
+  function updateRec() {
+    const { fresh, docs, tone, vol, gpu } = qState;
+    const needsRag = fresh || docs;
+    let title = 'Prompting', cls = 'pill-blue', bd = 'var(--blue-bd)';
+    let why = 'Clear role, context, rules, and format get you immediate value without building a vector index or training a model.';
+    if (needsRag && tone && gpu) {
+      title = 'RAG + Fine-Tuning'; cls = 'pill-amber'; bd = 'var(--amber-bd)';
+      why = 'Use RAG for fresh private facts/policies and a LoRA/QLoRA adapter for consistent tone, empathy, or specialized formatting.';
+    } else if (needsRag && tone) {
+      title = 'Prompting + RAG'; cls = 'pill-teal'; bd = 'var(--teal-bd)';
+      why = 'Ground changing or private facts with RAG first and steer tone with clear prompt rules until you have 500+ checked examples.';
+    } else if (needsRag) {
+      title = 'RAG'; cls = 'pill-teal'; bd = 'var(--teal-bd)';
+      why = 'Fast-changing or private internal docs stay accurate via re-indexing instead of costly retraining.';
+    } else if (tone && (gpu || vol)) {
+      title = 'Fine-Tuning (LoRA / QLoRA)'; cls = 'pill-amber'; bd = 'var(--amber-bd)';
+      why = 'Consistent custom tone/habits plus high volume or checked examples make a compact adapter fast and cost-effective.';
+    } else if (tone) {
+      title = 'Prompting (Few-Shot)'; cls = 'pill-blue'; bd = 'var(--blue-bd)';
+      why = 'Without checked training data or GPU budget yet, adding 2–3 style examples inside the prompt gives the fastest win.';
+    }
+    document.getElementById('recPanel').style.borderColor = bd;
+    document.getElementById('recBadge').className = `pill ${cls}`;
+    document.getElementById('recTitle').textContent = title;
+    document.getElementById('recWhy').textContent = why;
+  }
+  document.querySelectorAll('.seg[data-q]').forEach(seg => {
+    const key = seg.dataset.q;
+    seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active'); qState[key] = Number(btn.dataset.v); updateRec();
+    }));
+  });
+  document.querySelectorAll('[data-pre]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-pre]').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    Object.assign(qState, PRESETS[btn.dataset.pre]);
+    Object.keys(qState).forEach(k => {
+      const seg = document.querySelector(`.seg[data-q="${k}"]`);
+      seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.v) === qState[k]));
+    });
+    updateRec();
+  }));
+  updateRec();
+
+  // SLIDE 11: INTERACTIVE TEMPERATURE SAMPLER
+  const TEMP_ODDS = {
+    0: [{ w: 'OOMKilled', p: 100, c: '#34D399' }, { w: 'memory', p: 0, c: '#64748B' }, { w: 'restart', p: 0, c: '#64748B' }, { w: 'timeout', p: 0, c: '#64748B' }],
+    1: [{ w: 'OOMKilled', p: 54, c: '#34D399' }, { w: 'memory', p: 25, c: '#60A5FA' }, { w: 'restart', p: 14, c: '#FBBF24' }, { w: 'timeout', p: 7, c: '#F87171' }]
+  };
+  let tMode = 0, lastPicks = [];
+  function drawTempBars(picked) {
+    document.getElementById('tempBars').innerHTML = TEMP_ODDS[tMode].map(r => `
+      <div class="bar-row${picked === r.w ? ' picked' : ''}">
+        <code style="text-align:right; color:${picked === r.w ? 'var(--emerald)' : 'var(--text)'};">${r.w}</code>
+        <div class="bar-track"><div class="bar-fill" style="width:${r.p}%; background:${r.c};"></div></div>
+        <span style="font-family:var(--mono); font-size:13px; color:var(--muted); text-align:right;">${r.p}%</span>
+      </div>`).join('');
+    document.getElementById('tempNote').textContent = tMode === 0
+      ? 'Deterministic: picks highest probability every time.'
+      : 'Variable: samples randomly from weighted probabilities.';
+    document.getElementById('pickHistory').innerHTML = lastPicks.map(p => `<span class="pill" style="font-family:var(--mono); font-size:12px;">${esc(p)}</span>`).join('');
+  }
+  document.getElementById('t0Btn').addEventListener('click', function () {
+    tMode = 0; this.classList.add('active'); document.getElementById('t1Btn').classList.remove('active'); drawTempBars('OOMKilled');
+  });
+  document.getElementById('t1Btn').addEventListener('click', function () {
+    tMode = 1; this.classList.add('active'); document.getElementById('t0Btn').classList.remove('active'); drawTempBars(null);
+  });
+  document.getElementById('sampleBtn').addEventListener('click', () => {
+    let pick = 'OOMKilled';
+    if (tMode === 1) {
+      let rnd = Math.random() * 100, acc = 0;
+      for (const r of TEMP_ODDS[1]) { acc += r.p; if (rnd <= acc) { pick = r.w; break; } }
+    }
+    lastPicks.unshift(pick);
+    if (lastPicks.length > 6) lastPicks.pop();
+    drawTempBars(pick);
+  });
+  drawTempBars('OOMKilled');
+
+  // SLIDE 12: VERBATIM LAB 1 DATA (EXACT 20 RUNS)
+  const PAYLOADS = {
+    E1_R1: '{"severity":"critical","observed_facts":["The pod is experiencing a crash loop and has been terminated 12 times.","The pod\'s CPU usage is 78% and memory usage is 96%.","The pod\'s memory limit is 512Mi.","The last termination reason was OOMKilled.","The pod\'s last termination was 10 minutes ago."],"possible_causes":["Insufficient resources (CPU and memory) for the pod.","Inadequate scaling or resource allocation.","Resource contention or high utilization in the cluster.","Incompatible pod configuration or dependencies.","Network or storage issues."],"missing_information":[],"recommended_actions":["Review and adjust pod scaling and resource allocation.","Verify and resolve resource contention or high utilization in the cluster.","Check for incompatible pod configuration or dependencies.","Verify network or storage issues."]}',
+    E1_R2: '{"severity":"critical","observed_facts":["The pod is experiencing a crash loop and has been terminated 12 times.","The pod\'s CPU usage is 78% and memory usage is 96%.","The pod\'s memory limit is 512Mi.","The last termination reason was OOMKilled.","The pod\'s last termination was 10 minutes ago."],"possible_causes":["Insufficient resources (CPU and memory) for the pod.","Inadequate scaling or resource allocation for the pod.","Resource contention or high utilization in the cluster.","Incompatible pod configuration or dependencies.","Network or storage issues affecting the pod."],"missing_information":[],"recommended_actions":["Review and adjust pod scaling and resource allocation.","Verify and resolve resource contention or high utilization in the cluster.","Check for incompatible pod configuration or dependencies.","Investigate network or storage issues affecting the pod.","Consider upgrading or replacing the pod with a more suitable configuration."]}',
+    E2_R1: '{"severity":"critical","observed_facts":["Cluster is \'production-gke\'","Pod is \'payment-api-7d8f9c\'","Container is \'payment-api\'"],"possible_causes":["Infinite recursion in container \'payment-api\'","Resource exhaustion due to high CPU and memory usage in container \'payment-api\'"],"missing_information":[],"recommended_actions":["Check the resource utilization and consider adjusting container limits and resources"]}',
+    E2_R2: '{"severity":"critical","observed_facts":["Pod is running in the `payments` namespace, and it is in a crash loop.","The pod has 12 restarts, and the last termination reason is `OOMKilled`.","The pod\'s CPU usage is 78%, and its memory usage is 96% compared to the allocated 512Mi.","The pod\'s memory limit is not being respected, as it exceeds 512Mi.","The CPU usage is high, which may indicate that the pod is spending too much time on CPU-bound tasks."],"possible_causes":["Inadequate scaling or resource allocation for the pod.","Insufficient network resources or bandwidth.","Overcommitting the pod\'s resources to a single node.","Poorly configured pod networking or storage.","Inefficient use of resources within the pod."],"missing_information":[],"recommended_actions":["Scale back resource allocation for the pod.","Optimize pod resource usage and network configurations.","Review pod networking and storage configurations.","Monitor pod CPU and memory usage for better resource allocation."]}',
+    E2_R3: '{"severity":"critical","observed_facts":["Pod \'payment-api-7d8f9c\' in namespace \'payments\' crashed in Kubernetes \'production-gke\' after 12 restarts.","Last termination reason: OOMKilled","Cpu usage: 78%","Memory usage: 96%"],"possible_causes":["Insufficient resources (CPU, memory) in the pod","Overcommitting to CPU or memory resources","Poorly optimized pods","Resource leakage","Overlapping containers with high resource requirements"],"missing_information":[],"recommended_actions":["Increase CPU and memory resources for the pod","Optimize the pod\'s resource usage","Monitor the pod\'s performance for more information","Review the pod\'s configuration and resources"]}',
+    E2_R4: '{"severity":"critical","observed_facts":["Cluster name is production-gke and the alert name is KubernetesPodCrashLoop","Pod name is payment-api-7d8f9c","Container name is payment-api","Pod status is CrashLoopBackOff","Restart count is 12","Last termination reason isOOMKilled"],"possible_causes":["Insufficient resources: Pod has 96% memory usage and 78% CPU usage","Resource competition: Pod has a high CPU usage (78%) and memory usage (96%) which may be competing for resources with other pods","Resource exhaustion: Pod has a high CPU usage (78%) and memory usage (96%) which may be leading to resource exhaustion","Disk space issue: Pod has 96% memory usage and 78% CPU usage which may be due to disk space issues"],"missing_information":[],"recommended_actions":["Reduce resource allocation: Reduce the number of pods or decrease resource requests for affected pods","Optimize resource usage: Increase disk space or optimize resource allocation for affected pods","Monitor resource usage: Monitor CPU and memory usage of affected pods to detect resource-intensive issues"]}',
+    E2_R5: '{"severity":"critical","observed_facts":["Pod \\"payment-api-7d8f9c\\" is running in the \\"payments\\" namespace and in the \\"production-gke\\" cluster.","The \\"payment-api-7d8f9c\\" pod is showing a \\"CrashLoopBackOff\\" status, which means it crashed and was manually restarted.","The pod\'s CPU usage is 78% and memory usage is 96%.","The pod\'s memory limit is 512Mi.","The last termination reason was \\"OOMKilled\\".","The pod\'s last restart count was 12."],"possible_causes":["Infinite retries on network errors in the \\"payment-api-7d8f9c\\" pod","Insufficient CPU resources in the \\"payment-api-7d8f9c\\" pod","Insufficient memory resources in the \\"payment-api-7d8f9c\\" pod"],"missing_information":[],"recommended_actions":["Check and fix the pod\'s network configuration to prevent infinite retries","Optimize the pod\'s CPU and memory resources to prevent excessive usage","Monitor the pod\'s CPU and memory usage to ensure it is within safe limits"]}',
+    E3_ALL: '{"severity":"unknown","observed_facts":["The KubernetesPodCrashLoop alert is triggered for the \'payment-api-7d8f9c\' pod in the \'payments\' namespace.","The pod is running the \'payment-api\' container and has a CPU usage of 78% and memory usage of 96%.","The pod has reached the \'CrashLoopBackOff\' status with 12 restarts.","The last termination reason is \'OOMKilled\', indicating an Out Of Memory (OOM) error.","The memory limit for the pod is set to 512Mi.","The alert has been active for 10 minutes."],"possible_causes":["Insufficient memory allocation for the \'payment-api\' container.","High CPU usage in the \'payment-api\' container.","Inadequate resource requests or limits for the pod.","Container resource issues, such as incorrect memory or CPU settings.","Pod misconfiguration or incorrect deployment strategy."],"missing_information":[],"recommended_actions":["Check the pod\'s resource requests and limits to ensure they match the actual usage.","Verify that the \'payment-api\' container has sufficient memory allocation.","Monitor CPU usage and adjust the container\'s resource requests if necessary.","Review the pod\'s deployment strategy and configuration to ensure it is correct.","Consider increasing the memory limit for the pod if necessary."]}',
+    E4_R1: '{"severity":"unknown","observed_facts":["The KubernetesPodCrashLoop alert is triggered on the production-gke cluster with namespace payments, indicating that the payment-api pod has crashed repeatedly.","The pod in question, payment-api-7d8f9c, is running the payment-api container with a high CPU usage percent of 78 and a memory usage percent of 96.","The container\'s memory limit is set to 512Mi, which may be insufficient given the high memory usage.","The last termination reason for the pod is OOMKilled, indicating that the pod was terminated due to a OutOfMemory error.","The pod has exceeded 12 restarts, indicating that the pod has been restarted multiple times due to crashes.","The alert has been active for 10 minutes, indicating a possible issue that requires attention."],"possible_causes":["Insufficient memory for the payment-api container","High CPU usage causing OOMKilled errors","Faulty or inefficient payment-api code","External issues causing high memory or CPU usage"],"missing_information":[],"recommended_actions":["Review the container\'s memory limit and consider increasing it if necessary.","Monitor the CPU usage and memory usage of the payment-api pod to determine if there are any external issues.","Check the code for any potential issues or inefficiencies that may be causing the crashes.","Investigate any external issues that may be causing high memory or CPU usage, such as high traffic or other resource-intensive processes."]}',
+    E4_R2: '{"severity":"unknown","observed_facts":["The KubernetesPodCrashLoop alert is triggered due to a \'CrashLoopBackOff\' status on pod \'payment-api-7d8f9c\' in namespace \'payments\'.","The pod has experienced 12 restarts, indicating a severe issue.","The last termination reason is \'OOMKilled\', suggesting an out-of-memory condition.","CPU usage is at 78%, which is higher than normal, but not extreme.","Memory usage is at 96%, which is close to the limit of 512Mi."],"possible_causes":["Insufficient resources (e.g., memory, CPU) in the pod.","Resource-intensive processes running in the payment-api container.","Incorrect configuration or settings in the payment-api container or pod.","Faulty or incompatible dependencies in the payment-api image.","Network issues or connectivity problems affecting the pod\'s ability to restart."],"missing_information":[],"recommended_actions":["Check the pod\'s resource configuration (e.g., memory, CPU) to ensure it meets the requirements of the payment-api container.","Review the payment-api container\'s configuration and settings to identify any potential issues.","Verify that the payment-api image is correct and up-to-date, and that any dependencies are compatible.","Investigate network connectivity and potential issues that may be affecting the pod\'s restart."]}',
+    E4_R3: '{"severity":"unknown","observed_facts":["KubernetesPodCrashLoop alert for payment-api-7d8f9c in payments namespace","Pod is in CrashLoopBackOff status with 12 restarts","Container \'payment-api\' is experiencing high CPU usage (78%) and memory usage (96%)","Container\'s memory limit is set to 512Mi","Last termination reason is \'OOMKilled\' indicating out-of-memory termination","Alert duration is 10 minutes"],"possible_causes":["Insufficient memory or CPU resources for the payment-api container","Incorrectly configured memory limit or resource allocation for the payment-api container","High memory or CPU usage caused by the payment-api application","Issue with the container\'s image or deployment configuration"],"missing_information":[],"recommended_actions":["Check the pod\'s resource allocation and adjust if necessary","Review the payment-api application\'s memory and CPU usage patterns to identify any issues","Verify that the container\'s image and deployment configuration are correct","Monitor the pod\'s performance and adjust the alert configuration if necessary"]}',
+    E4_R4: '{"severity":"unknown","observed_facts":["The KubernetesPodCrashLoop alert is triggered on the payment-api-7d8f9c pod in the payments namespace of the production-gke cluster.","The pod is running the payment-api container, which has a CPU usage of 78% and memory usage of 96%.","The last termination reason is OOMKilled, indicating that the pod was terminated due to an out-of-memory (OOM) event.","The memory limit for the payment-api container is 512Mi, which may not be sufficient for the current load.","The restart count is 12, indicating that the pod has been restarted multiple times due to the CrashLoopBackOff status.","The alert duration is 10 minutes, suggesting that the issue has been ongoing for a significant amount of time."],"possible_causes":["Insufficient memory allocation for the payment-api container","High CPU usage due to inefficient container usage or resource-intensive workloads","Docker image or container configuration issues","Network or disk I/O issues"],"missing_information":["","","","","",""],"recommended_actions":["Check the container\'s memory usage and adjust the memory limit if necessary","Verify the CPU usage and optimize container configuration or resource allocation if necessary","Inspect the Docker image and container configuration to ensure they are correct","Monitor network and disk I/O to identify potential bottlenecks","Consider scaling the application or adjusting resource allocation to mitigate the issue"]}',
+    E4_R5: '{"severity":"unknown","observed_facts":["The KubernetesPodCrashLoop alert is triggered by the payment-api-7d8f9c pod in the payments namespace with a container of payment-api. The pod has reached CrashLoopBackOff status with 12 restarts.","The pod has been terminated due to an OutOfMemory error (OOMKilled).", "The cpu_usage_percent is 78% and memory_usage_percent is 96% which exceeds the memory limit of 512Mi.","The alert has been active for 10 minutes."],"possible_causes":["Insufficient memory allocation or scaling for the payment-api container.","Resource-intensive applications or services consuming excessive resources.","Poorly optimized application code or configuration leading to increased memory usage.","Inadequate Kubernetes resource quotas or limits."],"missing_information":[],"recommended_actions":["Verify that the memory limit of 512Mi is sufficient for the payment-api container and consider increasing it if necessary.","Check the CPU usage and consider adjusting the container\'s resources or scaling the pod for better performance.","Monitor the application logs for any signs of resource-intensive activities or poorly optimized code.","Review Kubernetes resource quotas and limits to ensure they are adequate for the workload."]}'
+  };
+
+  const EXPS = [
+    { label: 'Exp 1 · llama3.2:1b · T=0', short: 'Exp 1 (1B T=0)', unique: '2/5', avgOut: 232.2, avgOll: 11.20, avgCli: 13.25, avgOh: 2.05, avgTps: 21.2, color: '#60A5FA',
+      runs: [
+        { r: 1, inp: 282, out: 213, oll: 14.33, cli: 16.39, oh: 2.06, tps: 14.9, sev: 'critical', pod: false, clu: false, ns: false, key: 'E1_R1', flag: 'Cold start (+4.55s) · misread 10m alert duration as termination time' },
+        { r: 2, inp: 282, out: 237, oll: 10.29, cli: 12.33, oh: 2.03, tps: 23.0, sev: 'critical', pod: false, clu: false, ns: false, key: 'E1_R2', flag: 'Misread 10m alert duration · omitted pod/cluster' },
+        { r: 3, inp: 282, out: 237, oll: 10.48, cli: 12.53, oh: 2.05, tps: 22.6, sev: 'critical', pod: false, clu: false, ns: false, key: 'E1_R2', flag: 'Identical to R2 · omitted pod/cluster' },
+        { r: 4, inp: 282, out: 237, oll: 10.39, cli: 12.44, oh: 2.05, tps: 22.8, sev: 'critical', pod: false, clu: false, ns: false, key: 'E1_R2', flag: 'Identical to R2 · omitted pod/cluster' },
+        { r: 5, inp: 282, out: 237, oll: 10.49, cli: 12.55, oh: 2.06, tps: 22.6, sev: 'critical', pod: false, clu: false, ns: false, key: 'E1_R2', flag: 'Identical to R2 · omitted pod/cluster' }
+      ] },
+    { label: 'Exp 2 · llama3.2:1b · T=1', short: 'Exp 2 (1B T=1)', unique: '5/5', avgOut: 227.2, avgOll: 10.98, avgCli: 13.03, avgOh: 2.05, avgTps: 20.4, color: '#3B82F6',
+      runs: [
+        { r: 1, inp: 282, out: 121, oll: 9.61, cli: 11.68, oh: 2.06, tps: 12.6, sev: 'critical', pod: true, clu: true, ns: false, key: 'E2_R1', flag: 'Cold start (+2.94s) · shortest output (121 tok), guesses infinite recursion' },
+        { r: 2, inp: 282, out: 256, oll: 11.06, cli: 13.10, oh: 2.05, tps: 23.2, sev: 'critical', pod: false, clu: false, ns: true, key: 'E2_R2', flag: 'Says memory limit not respected & suggests scaling back' },
+        { r: 3, inp: 282, out: 197, oll: 9.65, cli: 11.69, oh: 2.03, tps: 20.4, sev: 'critical', pod: true, clu: true, ns: true, key: 'E2_R3', flag: 'Cleanest 1B run · still guessed severity critical' },
+        { r: 4, inp: 282, out: 279, oll: 12.28, cli: 14.32, oh: 2.04, tps: 22.7, sev: 'critical', pod: true, clu: true, ns: false, key: 'E2_R4', flag: "Typo 'isOOMKilled' · blames disk space · says reduce pods" },
+        { r: 5, inp: 282, out: 283, oll: 12.32, cli: 14.37, oh: 2.05, tps: 23.0, sev: 'critical', pod: true, clu: true, ns: true, key: 'E2_R5', flag: 'Wrongly calls CrashLoopBackOff a manual restart' }
+      ] },
+    { label: 'Exp 3 · llama3.2:3b · T=0', short: 'Exp 3 (3B T=0)', unique: '1/5', avgOut: 315.0, avgOll: 33.41, avgCli: 35.47, avgOh: 2.06, avgTps: 9.5, color: '#2DD4BF',
+      runs: [
+        { r: 1, inp: 282, out: 315, oll: 41.16, cli: 43.23, oh: 2.07, tps: 7.7, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E3_ALL', flag: 'Cold start (+8.91s) · deterministic 315 tok across all 5 runs' },
+        { r: 2, inp: 282, out: 315, oll: 33.16, cli: 35.22, oh: 2.06, tps: 9.5, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E3_ALL', flag: '' },
+        { r: 3, inp: 282, out: 315, oll: 31.22, cli: 33.28, oh: 2.06, tps: 10.1, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E3_ALL', flag: '' },
+        { r: 4, inp: 282, out: 315, oll: 30.71, cli: 32.76, oh: 2.05, tps: 10.3, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E3_ALL', flag: '' },
+        { r: 5, inp: 282, out: 315, oll: 30.78, cli: 32.84, oh: 2.06, tps: 10.2, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E3_ALL', flag: '' }
+      ] },
+    { label: 'Exp 4 · llama3.2:3b · T=1', short: 'Exp 4 (3B T=1)', unique: '5/5', avgOut: 309.8, avgOll: 32.95, avgCli: 34.99, avgOh: 2.05, avgTps: 9.4, color: '#14B8A6',
+      runs: [
+        { r: 1, inp: 282, out: 340, oll: 37.33, cli: 39.41, oh: 2.08, tps: 9.1, sev: 'unknown', pod: true, clu: true, ns: true, key: 'E4_R1', flag: 'Cold start (+2.78s) · claims high CPU causes OOMKilled' },
+        { r: 2, inp: 282, out: 315, oll: 33.46, cli: 35.48, oh: 2.02, tps: 9.4, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E4_R2', flag: '' },
+        { r: 3, inp: 282, out: 259, oll: 27.51, cli: 29.57, oh: 2.06, tps: 9.4, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E4_R3', flag: '' },
+        { r: 4, inp: 282, out: 350, oll: 36.51, cli: 38.54, oh: 2.03, tps: 9.6, sev: 'unknown', pod: true, clu: true, ns: true, key: 'E4_R4', flag: '6 empty strings in missing_information' },
+        { r: 5, inp: 282, out: 285, oll: 29.93, cli: 31.98, oh: 2.05, tps: 9.5, sev: 'unknown', pod: true, clu: false, ns: true, key: 'E4_R5', flag: 'Says 96% memory exceeds 512Mi limit' }
+      ] }
+  ];
+
+  function highlightJson(raw) {
+    let pretty = raw;
+    try { pretty = JSON.stringify(JSON.parse(raw), null, 2); } catch (_) {}
+    let html = esc(pretty);
+    html = html.replace(/(&quot;[^&]+?&quot;)(\s*:)/g, '<span class="jk">$1</span>$2');
+    html = html.replace(/:\s*(&quot;critical&quot;)/g, ': <span class="jcrit">$1</span>');
+    html = html.replace(/:\s*(&quot;unknown&quot;)/g, ': <span class="junkn">$1</span>');
+    html = html.replace(/(&quot;&quot;)/g, '<span class="jempty">$1</span>');
+    return html;
+  }
+
+  function renderPane(elId, ei, ri) {
+    const e = EXPS[ei], r = e.runs[ri];
+    const sevColor = r.sev === 'critical' ? 'var(--coral)' : 'var(--emerald)';
+    const flagHtml = r.flag ? `<span class="pill ${r.flag.includes('disk') || r.flag.includes('manual') || r.flag.includes('scaling back') ? 'pill-coral' : 'pill-amber'}">${esc(r.flag)}</span>` : '';
+    document.getElementById(elId).innerHTML = `
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="kpi-tile"><div class="kpi-val">${r.cli.toFixed(2)}s</div><div class="kpi-lbl">client_latency_seconds</div></div>
+        <div class="kpi-tile"><div class="kpi-val" style="font-size:16px;">${r.oll.toFixed(2)}s · ${r.tps.toFixed(1)} tok/s</div><div class="kpi-lbl">ollama_duration / tok/s</div></div>
+        <div class="kpi-tile"><div class="kpi-val" style="color:${sevColor};">${r.sev}</div><div class="kpi-lbl">severity</div></div>
+        <div class="kpi-tile"><div class="kpi-val" style="color:var(--emerald);">PASSED</div><div class="kpi-lbl">validation</div></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <span class="pill">input_tokens: ${r.inp}</span>
+        <span class="pill">output_tokens: ${r.out}</span>
+        <span class="pill">overhead: ${r.oh.toFixed(2)}s</span>
+        <span class="pill">pod: ${r.pod ? '✓' : '✗'}</span>
+        <span class="pill">cluster: ${r.clu ? '✓' : '✗'}</span>
+        <span class="pill">namespace: ${r.ns ? '✓' : '✗'}</span>
+        <span class="pill">uniq: ${e.unique}</span>
+        ${flagHtml}
+      </div>
+      <pre class="json-view">${highlightJson(PAYLOADS[r.key])}</pre>
+    `;
+  }
+
+  const expA = document.getElementById('expA'), runA = document.getElementById('runA');
+  const expB = document.getElementById('expB'), runB = document.getElementById('runB');
+  const cmpBtn = document.getElementById('cmpBtn');
+  let cmpOn = false;
+
+  [expA, expB].forEach(sel => EXPS.forEach((e, i) => {
+    const o = document.createElement('option'); o.value = i; o.textContent = e.label; sel.appendChild(o);
+  }));
+  [runA, runB].forEach(sel => {
+    for (let i = 0; i < 5; i++) {
+      const o = document.createElement('option'); o.value = i; o.textContent = `Run ${i + 1}`; sel.appendChild(o);
+    }
+  });
+
+  function updateLabExplorer() {
+    renderPane('paneA', Number(expA.value), Number(runA.value));
+    document.getElementById('jsonGrid').classList.toggle('split', cmpOn);
+    document.getElementById('paneB').classList.toggle('hidden', !cmpOn);
+    expB.classList.toggle('hidden', !cmpOn);
+    runB.classList.toggle('hidden', !cmpOn);
+    if (cmpOn) renderPane('paneB', Number(expB.value), Number(runB.value));
+  }
+  [expA, runA, expB, runB].forEach(s => s.addEventListener('change', updateLabExplorer));
+  cmpBtn.addEventListener('click', () => { cmpOn = !cmpOn; cmpBtn.classList.toggle('active', cmpOn); updateLabExplorer(); });
+  document.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => {
+    const [ei, ri] = b.dataset.jump.split(',').map(Number);
+    expA.value = ei; runA.value = ri; updateLabExplorer();
+  }));
+
+  document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-ltab]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    ['explorer', 'charts', 'matrix'].forEach(k => document.getElementById(`ltab-${k}`).classList.toggle('hidden', k !== b.dataset.ltab));
+  }));
+
+  function renderCharts() {
+    const yBase = 180, latSc = 3.55;
+    let ls = '';
+    [0, 10, 20, 30, 40].forEach(t => {
+      const y = yBase - t * latSc;
+      ls += `<line x1="38" y1="${y}" x2="500" y2="${y}" stroke="${t ? '#24324B' : '#34496D'}"${t ? ' stroke-dasharray="3 3"' : ''}/>`;
+      ls += `<text x="32" y="${y + 4}" text-anchor="end" font-size="11" fill="#94A3B8">${t}s</text>`;
+    });
+    EXPS.forEach((e, i) => {
+      const cx = 98 + i * 114;
+      const tip = `<strong>${e.short}</strong><br/>Ollama: ${e.avgOll.toFixed(2)}s<br/>Overhead: ${e.avgOh.toFixed(2)}s<br/>Client Avg: ${e.avgCli.toFixed(2)}s<br/>Avg Speed: ${e.avgTps} tok/s`;
+      ls += `<rect class="tt" data-tip="${esc(tip)}" x="${cx - 28}" y="${yBase - e.avgOll * latSc}" width="56" height="${e.avgOll * latSc}" rx="4" fill="${e.color}"/>`;
+      ls += `<rect class="tt" data-tip="${esc(tip)}" x="${cx - 28}" y="${yBase - e.avgCli * latSc}" width="56" height="${(e.avgCli - e.avgOll) * latSc}" rx="2" fill="#475569"/>`;
+      ls += `<text x="${cx}" y="${yBase - e.avgCli * latSc - 7}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F1F5F9">${e.avgCli.toFixed(2)}s</text>`;
+      ls += `<text x="${cx}" y="${yBase + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#94A3B8">${e.short}</text>`;
+    });
+    document.getElementById('chartLat').innerHTML = ls;
+
+    const tokSc = 0.42;
+    let ts = '';
+    [0, 100, 200, 300, 400].forEach(t => {
+      const y = yBase - t * tokSc;
+      ts += `<line x1="38" y1="${y}" x2="500" y2="${y}" stroke="${t ? '#24324B' : '#34496D'}"${t ? ' stroke-dasharray="3 3"' : ''}/>`;
+      ts += `<text x="32" y="${y + 4}" text-anchor="end" font-size="11" fill="#94A3B8">${t}</text>`;
+    });
+    EXPS.forEach((e, ei) => {
+      const gx = 58 + ei * 114;
+      e.runs.forEach((r, ri) => {
+        const bx = gx + ri * 15;
+        const tip = `<strong>Exp ${ei + 1} · R${r.r}</strong><br/>Output: ${r.out} tok<br/>Client: ${r.cli.toFixed(2)}s<br/>Speed: ${r.tps} tok/s`;
+        ts += `<rect class="tt" data-tip="${esc(tip)}" x="${bx}" y="${yBase - r.out * tokSc}" width="11" height="${r.out * tokSc}" rx="2" fill="${e.color}"/>`;
+      });
+      ts += `<text x="${gx + 36}" y="${yBase + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#94A3B8">${e.short}</text>`;
+    });
+    document.getElementById('chartTok').innerHTML = ts;
+
+    document.querySelectorAll('.tt').forEach(el => {
+      el.addEventListener('mousemove', e => {
+        tooltip.innerHTML = el.dataset.tip;
+        tooltip.style.opacity = '1';
+        tooltip.style.left = `${Math.min(window.innerWidth - 190, e.clientX + 12)}px`;
+        tooltip.style.top = `${e.clientY - 14}px`;
+      });
+      el.addEventListener('mouseleave', () => { tooltip.style.opacity = '0'; });
+    });
+  }
+
+  function renderMatrix() {
+    let h = '<div></div>';
+    for (let r = 1; r <= 5; r++) h += `<div class="mx-head">Run ${r}</div>`;
+    EXPS.forEach((e, ei) => {
+      h += `<div><div class="mx-row-lbl">${e.short}</div><div class="mx-row-sub">Uniq ${e.unique} · 5/5 PASSED</div></div>`;
+      e.runs.forEach((r, ri) => {
+        const sevTxt = r.sev === 'critical' ? 'CRIT' : 'UNK';
+        const sevCol = r.sev === 'critical' ? 'var(--coral)' : 'var(--emerald)';
+        const dot = r.flag ? '<span class="mx-dot" title="Verified note / defect"></span>' : '';
+        h += `<button class="mx-cell" type="button" data-mei="${ei}" data-mri="${ri}">
+          ${dot}
+          <span class="mx-sev" style="color:${sevCol};">${sevTxt}</span>
+          <span class="mx-sub">Pod ${r.pod ? '✓' : '✗'} · Clu ${r.clu ? '✓' : '✗'}</span>
+        </button>`;
+      });
+    });
+    const grid = document.getElementById('mxGrid');
+    grid.innerHTML = h;
+    grid.querySelectorAll('.mx-cell').forEach(btn => btn.addEventListener('click', () => {
+      expA.value = btn.dataset.mei; runA.value = btn.dataset.mri;
+      updateLabExplorer();
+      document.querySelector('[data-ltab="explorer"]').click();
+    }));
+  }
+
+  // Defaults
+  expA.value = 1; runA.value = 3;
+  expB.value = 2; runB.value = 0;
+  updateLabExplorer();
+  renderCharts();
+  renderMatrix();
+  function fromHash() { const m = /^#slide-(\d+)$/.exec(location.hash); return m ? Math.min(slides.length, Math.max(1, +m[1])) - 1 : 0; }
+  window.addEventListener('hashchange', () => go(fromHash()));
+  go(fromHash());
+});
+</script>
+</body>
+</html>

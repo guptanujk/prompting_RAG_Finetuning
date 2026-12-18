@@ -1,0 +1,131 @@
+run,model,temperature,input_tokens,output_tokens,ollama_duration_seconds,client_latency_seconds,validation,response
+1,llama3.2:3b,0,282,315,41.1592109,43.231,PASSED,"{
+  ""severity"": ""unknown"",
+  ""observed_facts"": [
+    ""The KubernetesPodCrashLoop alert is triggered for the 'payment-api-7d8f9c' pod in the 'payments' namespace."",
+    ""The pod is running the 'payment-api' container and has a CPU usage of 78% and memory usage of 96%."",
+    ""The pod has reached the 'CrashLoopBackOff' status with 12 restarts."",
+    ""The last termination reason is 'OOMKilled', indicating an Out Of Memory (OOM) error."",
+    ""The memory limit for the pod is set to 512Mi."",
+    ""The alert has been active for 10 minutes.""
+  ],
+  ""possible_causes"": [
+    ""Insufficient memory allocation for the 'payment-api' container."",
+    ""High CPU usage in the 'payment-api' container."",
+    ""Inadequate resource requests or limits for the pod."",
+    ""Container resource issues, such as incorrect memory or CPU settings."",
+    ""Pod misconfiguration or incorrect deployment strategy.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the pod's resource requests and limits to ensure they match the actual usage."",
+    ""Verify that the 'payment-api' container has sufficient memory allocation."",
+    ""Monitor CPU usage and adjust the container's resource requests if necessary."",
+    ""Review the pod's deployment strategy and configuration to ensure it is correct."",
+    ""Consider increasing the memory limit for the pod if necessary.""
+  ]
+}"
+2,llama3.2:3b,0,282,315,33.1612135,35.219,PASSED,"{
+  ""severity"": ""unknown"",
+  ""observed_facts"": [
+    ""The KubernetesPodCrashLoop alert is triggered for the 'payment-api-7d8f9c' pod in the 'payments' namespace."",
+    ""The pod is running the 'payment-api' container and has a CPU usage of 78% and memory usage of 96%."",
+    ""The pod has reached the 'CrashLoopBackOff' status with 12 restarts."",
+    ""The last termination reason is 'OOMKilled', indicating an Out Of Memory (OOM) error."",
+    ""The memory limit for the pod is set to 512Mi."",
+    ""The alert has been active for 10 minutes.""
+  ],
+  ""possible_causes"": [
+    ""Insufficient memory allocation for the 'payment-api' container."",
+    ""High CPU usage in the 'payment-api' container."",
+    ""Inadequate resource requests or limits for the pod."",
+    ""Container resource issues, such as incorrect memory or CPU settings."",
+    ""Pod misconfiguration or incorrect deployment strategy.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the pod's resource requests and limits to ensure they match the actual usage."",
+    ""Verify that the 'payment-api' container has sufficient memory allocation."",
+    ""Monitor CPU usage and adjust the container's resource requests if necessary."",
+    ""Review the pod's deployment strategy and configuration to ensure it is correct."",
+    ""Consider increasing the memory limit for the pod if necessary.""
+  ]
+}"
+3,llama3.2:3b,0,282,315,31.2221266,33.279,PASSED,"{
+  ""severity"": ""unknown"",
+  ""observed_facts"": [
+    ""The KubernetesPodCrashLoop alert is triggered for the 'payment-api-7d8f9c' pod in the 'payments' namespace."",
+    ""The pod is running the 'payment-api' container and has a CPU usage of 78% and memory usage of 96%."",
+    ""The pod has reached the 'CrashLoopBackOff' status with 12 restarts."",
+    ""The last termination reason is 'OOMKilled', indicating an Out Of Memory (OOM) error."",
+    ""The memory limit for the pod is set to 512Mi."",
+    ""The alert has been active for 10 minutes.""
+  ],
+  ""possible_causes"": [
+    ""Insufficient memory allocation for the 'payment-api' container."",
+    ""High CPU usage in the 'payment-api' container."",
+    ""Inadequate resource requests or limits for the pod."",
+    ""Container resource issues, such as incorrect memory or CPU settings."",
+    ""Pod misconfiguration or incorrect deployment strategy.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the pod's resource requests and limits to ensure they match the actual usage."",
+    ""Verify that the 'payment-api' container has sufficient memory allocation."",
+    ""Monitor CPU usage and adjust the container's resource requests if necessary."",
+    ""Review the pod's deployment strategy and configuration to ensure it is correct."",
+    ""Consider increasing the memory limit for the pod if necessary.""
+  ]
+}"
+4,llama3.2:3b,0,282,315,30.7100733,32.761,PASSED,"{
+  ""severity"": ""unknown"",
+  ""observed_facts"": [
+    ""The KubernetesPodCrashLoop alert is triggered for the 'payment-api-7d8f9c' pod in the 'payments' namespace."",
+    ""The pod is running the 'payment-api' container and has a CPU usage of 78% and memory usage of 96%."",
+    ""The pod has reached the 'CrashLoopBackOff' status with 12 restarts."",
+    ""The last termination reason is 'OOMKilled', indicating an Out Of Memory (OOM) error."",
+    ""The memory limit for the pod is set to 512Mi."",
+    ""The alert has been active for 10 minutes.""
+  ],
+  ""possible_causes"": [
+    ""Insufficient memory allocation for the 'payment-api' container."",
+    ""High CPU usage in the 'payment-api' container."",
+    ""Inadequate resource requests or limits for the pod."",
+    ""Container resource issues, such as incorrect memory or CPU settings."",
+    ""Pod misconfiguration or incorrect deployment strategy.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the pod's resource requests and limits to ensure they match the actual usage."",
+    ""Verify that the 'payment-api' container has sufficient memory allocation."",
+    ""Monitor CPU usage and adjust the container's resource requests if necessary."",
+    ""Review the pod's deployment strategy and configuration to ensure it is correct."",
+    ""Consider increasing the memory limit for the pod if necessary.""
+  ]
+}"
+5,llama3.2:3b,0,282,315,30.7790777,32.841,PASSED,"{
+  ""severity"": ""unknown"",
+  ""observed_facts"": [
+    ""The KubernetesPodCrashLoop alert is triggered for the 'payment-api-7d8f9c' pod in the 'payments' namespace."",
+    ""The pod is running the 'payment-api' container and has a CPU usage of 78% and memory usage of 96%."",
+    ""The pod has reached the 'CrashLoopBackOff' status with 12 restarts."",
+    ""The last termination reason is 'OOMKilled', indicating an Out Of Memory (OOM) error."",
+    ""The memory limit for the pod is set to 512Mi."",
+    ""The alert has been active for 10 minutes.""
+  ],
+  ""possible_causes"": [
+    ""Insufficient memory allocation for the 'payment-api' container."",
+    ""High CPU usage in the 'payment-api' container."",
+    ""Inadequate resource requests or limits for the pod."",
+    ""Container resource issues, such as incorrect memory or CPU settings."",
+    ""Pod misconfiguration or incorrect deployment strategy.""
+  ],
+  ""missing_information"": [],
+  ""recommended_actions"": [
+    ""Check the pod's resource requests and limits to ensure they match the actual usage."",
+    ""Verify that the 'payment-api' container has sufficient memory allocation."",
+    ""Monitor CPU usage and adjust the container's resource requests if necessary."",
+    ""Review the pod's deployment strategy and configuration to ensure it is correct."",
+    ""Consider increasing the memory limit for the pod if necessary.""
+  ]
+}"
