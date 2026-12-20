@@ -1,4 +1,4 @@
-﻿# SRE AI Lab: Local LLM Evaluation
+# SRE AI Lab: Local LLM Evaluation
 
 ## Objective
 
@@ -16,6 +16,7 @@ The lab evaluates:
 - Python 3.10+
 - [Ollama](https://ollama.com/download)
 - Git
+- personal laptop or vm
 
 Run this command to install ollama in windows or use downlaod button on ollama website
 
